@@ -1,0 +1,221 @@
+/* Tómbola de campo · estilos globales. Animaciones copiadas del canvas de diseño (mismos tiempos y curvas). */
+:root {
+  --crema: #fbf7e8;
+  --papel: #fffdf4;
+  --marino: #1e2a36;
+  --toldo: #3a4654;
+  --mantequilla: #e8d98a;
+  --lima: #c5cf3b;
+  --limon: #e1d640;
+  --naranjo: #ff4612;
+  --naranjo-oscuro: #b32c06;
+  --piscina: #0e8fd3;
+  --pasto-noche: #10301c;
+  --pasto: #2e6b3f;
+  --display: 'Anton', Impact, sans-serif;
+  --sans: 'Overpass', system-ui, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  background: #000;
+  overflow: hidden;
+}
+body {
+  font-family: var(--sans);
+  color: var(--marino);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+}
+body.sin-cursor,
+body.sin-cursor * {
+  cursor: none !important;
+}
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+button:focus-visible {
+  outline: 3px solid var(--lima);
+  outline-offset: 3px;
+}
+
+/* ---------- Escenario 1920×1080 escalado ---------- */
+.viewport {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+}
+.stage {
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+  flex: 0 0 auto;
+  overflow: hidden;
+  transform-origin: center center;
+}
+.screen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  animation: entrar 0.45s ease both;
+}
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: scale(1.015);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- 1 · Inscripción ---------- */
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes ping {
+  0% { transform: scale(1); opacity: 0.7; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+@keyframes sway {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2deg); }
+}
+.bob { animation: bob 2.4s ease-in-out infinite; }
+.ping { animation: ping 1.6s ease-out infinite; }
+.sway { animation: sway 4s ease-in-out infinite; transform-origin: 50% 100%; }
+
+/* ---------- 2 · En vivo ---------- */
+@keyframes popin {
+  0% { transform: scale(0.4) translateY(30px); opacity: 0; }
+  70% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); }
+}
+@keyframes glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 70, 18, 0.6); }
+  50% { box-shadow: 0 0 0 14px rgba(255, 70, 18, 0); }
+}
+@keyframes ticker {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+@keyframes flap {
+  0%, 100% { transform: perspective(300px) rotateX(0); }
+  50% { transform: perspective(300px) rotateX(-88deg); }
+}
+.pop { animation: popin 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.nuevo { animation: popin 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) both, glow 1.4s ease-out infinite 0.6s; }
+.tick { animation: ticker 28s linear infinite; }
+.spin-lento { animation: flap 0.2s linear infinite; }
+
+/* ---------- 3 · Sorteo ---------- */
+@keyframes twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+@keyframes drift {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-80px); }
+}
+@keyframes golpe {
+  0% { transform: scale(0.6); }
+  60% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+@keyframes caer {
+  0% { transform: translateY(-60px) rotate(0); }
+  100% { transform: translateY(1150px) rotate(720deg); }
+}
+.bulb { animation: twinkle 1.8s ease-in-out infinite; }
+.drift { animation: drift 14s ease-in-out infinite alternate; }
+.golpe { animation: golpe 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.conf { animation: caer linear infinite; }
+
+/* ---------- 4 · Al agua ---------- */
+@keyframes dive {
+  0% { transform: translate(-50%, -420px) rotate(-8deg); }
+  55% { transform: translate(-50%, 40px) rotate(6deg); }
+  75% { transform: translate(-50%, 10px) rotate(4deg); }
+  100% { transform: translate(-50%, 26px) rotate(5deg); }
+}
+@keyframes wave {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-240px); }
+}
+@keyframes splash {
+  0% { transform: translate(0, 0) scale(0.4); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0; }
+}
+@keyframes ripple {
+  0% { transform: translate(-50%, -50%) scale(0.3); opacity: 0.8; }
+  100% { transform: translate(-50%, -50%) scale(1.6); opacity: 0; }
+}
+@keyframes fill {
+  0% { transform: scale(0); }
+  70% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+.dive { animation: dive 1.3s cubic-bezier(0.5, 0, 0.4, 1) both; }
+.wave { animation: wave 4s linear infinite; }
+.wave2 { animation: wave 6s linear infinite reverse; }
+.gota { animation: splash 1.1s ease-out infinite; }
+.ripple { animation: ripple 2s ease-out infinite; }
+.fill { animation: fill 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both 1.1s; }
+
+/* ---------- 5 · Ganador ---------- */
+@keyframes land {
+  0% { transform: perspective(300px) rotateX(-90deg); }
+  70% { transform: perspective(300px) rotateX(12deg); }
+  100% { transform: perspective(300px) rotateX(0); }
+}
+@keyframes stamp {
+  0% { opacity: 0; transform: rotate(-12deg) scale(2.6); }
+  60% { opacity: 1; transform: rotate(-12deg) scale(0.9); }
+  100% { opacity: 1; transform: rotate(-12deg) scale(1); }
+}
+@keyframes rise {
+  0% { opacity: 0; transform: translateY(24px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes caer-ganador {
+  0% { transform: translateY(-80px) rotate(0); }
+  100% { transform: translateY(1180px) rotate(800deg); }
+}
+@keyframes twinkle-calido {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+@keyframes fly {
+  0% { transform: translate(-200px, 40px) rotate(8deg); }
+  100% { transform: translate(2200px, -120px) rotate(-4deg); }
+}
+.spin { animation: flap 0.16s linear infinite; }
+.done { animation: land 0.4s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.stamp { animation: stamp 0.55s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+.rise { animation: rise 0.7s ease-out both; }
+.conf-ganador { animation: caer-ganador linear infinite; }
+.bulb-calido { animation: twinkle-calido 1.6s ease-in-out infinite; }
+.fly { animation: fly 7s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bob, .ping, .sway, .pop, .nuevo, .tick, .spin-lento, .bulb, .drift, .golpe, .conf, .dive, .wave, .wave2, .gota, .ripple, .fill,
+  .spin, .done, .stamp, .rise, .conf-ganador, .bulb-calido, .fly, .screen {
+    animation: none !important;
+  }
+}

@@ -1,0 +1,188 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { EVENTO } from './config'
+import { Operador, type Pantalla } from './components/Operador'
+import { aplicar, disponibles, emptyDraw, ronda, type DrawState } from './game/draw'
+import { startDemo } from './services/demo'
+import { borrarTodo, ocultar, useParticipantes } from './services/participantes'
+import * as sfx from './services/sound'
+import { AlAgua } from './screens/AlAgua'
+import { EnVivo } from './screens/EnVivo'
+import { Ganador } from './screens/Ganador'
+import { Inscripcion } from './screens/Inscripcion'
+import { Sorteo } from './screens/Sorteo'
+
+const DRAW_KEY = 'tombola.sorteo.v1'
+const leerSorteo = (): DrawState => {
+  try {
+    return { ...emptyDraw(), ...JSON.parse(localStorage.getItem(DRAW_KEY) ?? '{}') }
+  } catch {
+    return emptyDraw()
+  }
+}
+
+/** Escenario fijo 1920×1080 escalado a la pantalla (sirve en TV, proyector o notebook). */
+function Stage({ children }: { children: ReactNode }) {
+  const [scale, setScale] = useState(1)
+  useLayoutEffect(() => {
+    const fit = () => setScale(Math.min(window.innerWidth / 1920, window.innerHeight / 1080))
+    fit()
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [])
+  return (
+    <div className="viewport">
+      <div style={{ width: 1920 * scale, height: 1080 * scale, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div className="stage" style={{ transform: `scale(${scale})` }}>
+          {children}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default function App() {
+  const { lista, online, eventos } = useParticipantes()
+  const [pantalla, setPantalla] = useState<Pantalla>(() => (new URLSearchParams(location.search).get('pantalla') as Pantalla) || 'inscripcion')
+  const [sorteo, setSorteo] = useState<DrawState>(leerSorteo)
+  const [girar, setGirar] = useState(0)
+  const [revelar, setRevelar] = useState(0)
+  const [panel, setPanel] = useState(false)
+  const [demo, setDemo] = useState(() => new URLSearchParams(location.search).has('demo'))
+  const [sonido, setSonido] = useState(true)
+  const pendiente = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(DRAW_KEY, JSON.stringify(sorteo))
+    } catch {
+      /* sin almacenamiento */
+    }
+  }, [sorteo])
+
+  useEffect(() => (demo ? startDemo() : undefined), [demo])
+  useEffect(() => sfx.setMuted(!sonido), [sonido])
+
+  // Cursor oculto en la pantalla grande salvo con el panel abierto.
+  useEffect(() => {
+    document.body.classList.toggle('sin-cursor', !panel)
+  }, [panel])
+
+  const visibles = useMemo(() => lista.filter((p) => !p.oculto), [lista])
+  const calificados = useMemo(() => visibles.filter((p) => p.estado === 'calificado'), [visibles])
+  const nombreDe = useCallback((id: string | null) => lista.find((p) => p.id === id)?.nombre ?? '', [lista])
+  const ids = calificados.map((p) => p.id)
+  const pool = disponibles(ids, sorteo).map((id) => ({ id, nombre: nombreDe(id) }))
+
+  // «Ding» cuando alguien nuevo entra a la tómbola (solo en las pantallas de espera).
+  const prevCal = useRef<number | null>(null)
+  useEffect(() => {
+    if (prevCal.current !== null && calificados.length > prevCal.current && (pantalla === 'envivo' || pantalla === 'inscripcion')) sfx.ding()
+    prevCal.current = calificados.length
+  }, [calificados.length, pantalla])
+
+  const ir = useCallback((p: Pantalla) => {
+    if (pendiente.current) clearTimeout(pendiente.current)
+    setPantalla(p)
+  }, [])
+
+  const sorteoRef = useRef(sorteo)
+  sorteoRef.current = sorteo
+  const idsRef = useRef(ids)
+  idsRef.current = ids
+  const onResultado = useCallback((id: string) => {
+    const s = sorteoRef.current
+    const r = ronda(s, EVENTO.agua)
+    setSorteo(aplicar(s, id, idsRef.current, EVENTO.agua, EVENTO.suplentes))
+    if (pendiente.current) clearTimeout(pendiente.current)
+    pendiente.current = setTimeout(() => setPantalla(r === 'agua' ? 'agua' : 'ganador'), r === 'agua' ? 1600 : 2800)
+  }, [])
+
+  const accionGirar = useCallback(() => {
+    sfx.unlockAudio()
+    if (ronda(sorteo, EVENTO.agua) === 'terminado') return
+    if (pantalla !== 'sorteo') {
+      if (pendiente.current) clearTimeout(pendiente.current)
+      setPantalla('sorteo')
+      setTimeout(() => setGirar((g) => g + 1), 450)
+    } else setGirar((g) => g + 1)
+  }, [pantalla, sorteo])
+
+  const reiniciar = useCallback(() => {
+    if (pendiente.current) clearTimeout(pendiente.current)
+    setSorteo(emptyDraw())
+    setPantalla('sorteo')
+  }, [])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement) return
+      sfx.unlockAudio()
+      const k = e.key.toLowerCase()
+      if (k === '1') ir('inscripcion')
+      else if (k === '2') ir('envivo')
+      else if (k === '3') ir('sorteo')
+      else if (k === '4' && sorteo.winner) ir('ganador')
+      else if (k === ' ' || k === 'enter') {
+        e.preventDefault()
+        accionGirar()
+      } else if (k === 'v' && sorteo.winner) {
+        setPantalla('ganador')
+        setRevelar((r) => r + 1)
+      } else if (k === 'o') setPanel((p) => !p)
+      else if (k === 'd') setDemo((d) => !d)
+      else if (k === 'm') setSonido((s) => !s)
+      else if (k === 'f') void document.documentElement.requestFullscreen?.().catch(() => {})
+      else if (k === 'escape') setPanel(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [ir, accionGirar, sorteo.winner])
+
+  const fuera = sorteo.out.map(nombreDe)
+
+  return (
+    <Stage>
+      {pantalla === 'inscripcion' && <Inscripcion participando={visibles.length} />}
+      {pantalla === 'envivo' && <EnVivo lista={lista} eventos={eventos} />}
+      {pantalla === 'sorteo' && (
+        <Sorteo
+          pool={pool}
+          nube={calificados.map((p) => p.nombre)}
+          aguaHechos={Math.min(sorteo.out.length, EVENTO.agua)}
+          ganador={sorteo.winner ? nombreDe(sorteo.winner) : null}
+          calificados={calificados.length}
+          girar={girar}
+          onResultado={onResultado}
+        />
+      )}
+      {pantalla === 'agua' && <AlAgua key={sorteo.out.length} nombre={fuera[fuera.length - 1] ?? ''} fuera={fuera} />}
+      {pantalla === 'ganador' && sorteo.winner && <Ganador key={revelar} ganador={nombreDe(sorteo.winner)} suplentes={sorteo.suplentes.map(nombreDe)} sorteados={calificados.length} />}
+      {panel && (
+        <Operador
+          pantalla={pantalla}
+          ir={ir}
+          girar={accionGirar}
+          repetir={() => {
+            if (!sorteo.winner) return
+            setPantalla('ganador')
+            setRevelar((r) => r + 1)
+          }}
+          reiniciar={reiniciar}
+          demo={demo}
+          toggleDemo={() => setDemo((d) => !d)}
+          borrar={() => {
+            setDemo(false)
+            void borrarTodo()
+          }}
+          sonido={sonido}
+          toggleSonido={() => setSonido((s) => !s)}
+          online={online}
+          lista={lista}
+          ocultar={(id, o) => void ocultar(id, o)}
+          cerrar={() => setPanel(false)}
+        />
+      )}
+      {!online && !panel && <div style={{ position: 'absolute', right: 16, bottom: 12, zIndex: 40, fontSize: 14, color: '#FF8A66', fontWeight: 800 }}>● sin conexión con el servidor</div>}
+    </Stage>
+  )
+}

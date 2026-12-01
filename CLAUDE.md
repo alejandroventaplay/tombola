@@ -1,0 +1,73 @@
+# CLAUDE.md — Tómbola de campo (Auxilia × Reparación Express)
+
+Contexto completo para seguir este proyecto en Claude Code. Leer entero antes de tocar código.
+
+## Qué es
+
+Sorteo en vivo para el **día de campo** del grupo Auxilia (Auxilia Club Asistencia + Reparación Express Automotriz).
+La gente escanea un QR → se abre WhatsApp con «Quiero participar» → el bot del CRM pide el nombre y hace 3 preguntas sobre
+las marcas → quien responde todo bien entra a la tómbola y aparece al instante en la pantalla grande.
+Premio: **2 pasajes ida y vuelta para 2 personas**; el destino es sorpresa (Río de Janeiro) y se revela al final.
+Mecánica: los **3 primeros nombres se van «al agua»** (tradición de tómbola), el 4.º gana, y se sortean 2 suplentes en silencio.
+Referencia de estructura y tecnología: `~/Claude/tonos-memorice` (mismo stack y convenciones).
+
+## Fuentes de verdad
+
+| Qué | Dónde |
+|---|---|
+| Diseño UX/UI, animaciones y guion (página «Pantallas») | https://claude.ai/artifact/QA773xnjfzUcXd3748MRME |
+| Look & feel, mood de la productora, tómbola anterior | mismo canvas, página «Look & feel» |
+| Marca Auxilia | https://claude.ai/artifact/EzBnNQtnR1z4byh1zshXjy |
+| Marca Reparación Express | https://claude.ai/artifact/4XNp3YUsTQwy4RG3cp7YkR |
+
+Si el código y el canvas no coinciden, **manda el canvas**. Las animaciones están copiadas del canvas con los mismos tiempos
+y curvas (`src/styles/global.css`): no cambiarlas sin pasar por el diseño.
+
+## Stack y comandos
+
+- Vite + React 19 + TypeScript. Sin router ni librerías de UI: estilos inline + `src/styles/global.css`.
+- Fuentes self-hosted con `@fontsource` (Anton + Overpass) → funciona sin internet una vez cargado. Sonidos sintetizados con Web Audio (sin archivos).
+- Escenario fijo **1920×1080** escalado a la pantalla (TV, proyector o notebook).
+- `npm run dev` → http://localhost:5240 · `npm test` · `npm run build`. Lanzador con doble clic: `~/Claude/tombola-campo-local.command`.
+
+## Estructura
+
+```
+server/participantes.ts   lógica del endpoint: normaliza celular/nombre/estado, upsert por celular, lista pública sin celulares
+server/api-plugin.ts      endpoint local dentro de Vite (dev y preview), guarda en data/participantes.json
+src/App.tsx               escenario, pantallas, atajos de teclado, estado del sorteo (localStorage)
+src/config.ts             TODO lo ajustable del evento: destino, premio, al agua (3), suplentes (2), pistas, WhatsApp
+src/game/draw.ts          sorteo puro: al agua → ganador → suplentes; curva del giro (64 pasos, ~9 s)
+src/services/             participantes (lectura cada 1,5 s + cinta de novedades), demo (simulador), sound (Web Audio)
+src/screens/              Inscripcion, EnVivo, Sorteo, AlAgua, Ganador
+src/components/           ui (Header, QR, Gota, Avión, Ampolletas, Confeti), Operador (panel tecla O)
+docs/                     API.md (para el CRM), OPERACION.md (día del evento)
+```
+
+## Pantallas y flujo
+
+1 Inscripción (QR que se mece, contador) · 2 En vivo (grilla, el nuevo brilla en naranjo 3 s + «ding», cinta) ·
+3 Sorteo (Espacio gira: arranca 1,5 s, a tope 2,5 s con desenfoque, frena 5 s) → tarjeta azul «¡Al agua!» → a los 1,6 s pasa a
+4 Al agua (cae a la piscina, salpica, se llena la gota) → Espacio vuelve a girar · al 4.º giro tarjeta naranja + confeti → a los 2,8 s
+5 Ganador (el destino se arma letra a letra, timbre «¡Buen viaje!», fanfarria, suplentes en el pase).
+Atajos: 1 2 3 4 · Espacio · V (repetir revelación) · O (panel) · D (simular) · M (sonido) · F (pantalla completa).
+
+## Endpoint del CRM
+
+`POST /api/participantes` `{ telefono, nombre, estado: respondiendo|calificado|no_califica, pregunta?, total? }`. Detalle en `docs/API.md`.
+Los celulares nunca llegan a la pantalla. Token opcional `TOMBOLA_TOKEN` (variable de servidor, nunca `VITE_*`).
+
+## Reglas de trabajo con Alejandro (dueño)
+
+- Español, conciso y directo. Ejecuta tú los comandos; no le pidas correr cosas.
+- Nunca ingresar contraseñas ni claves; el login lo hace él.
+- Pedir confirmación antes de acciones reales e irreversibles (envíos de WhatsApp, datos de clientes).
+- Commits con autor `Alejandro Yung <alejandro@ventaplay.com>` (Vercel Hobby bloquea otros autores).
+
+## Estado
+
+- **Sprint 1 (hecho):** front completo con las animaciones del diseño, endpoint local + simulador, panel del operador, sonidos, tests.
+- **Sprint 2:** repo en GitHub + Vercel; `/api/participantes` como función de Vercel con almacenamiento compartido
+  (Supabase o KV) reutilizando `server/participantes.ts`; conectar el bot del CRM; dominio del evento.
+- Pendiente con el cliente: número de WhatsApp del bot (`VITE_WHATSAPP_NUMERO`), preguntas finales, confirmar destino y premio.
+- Pendiente: después del evento, extraer lo común con tonos-memorice a un repo de juegos compartido.

@@ -1,0 +1,141 @@
+import { useEffect, useRef, useState } from 'react'
+import { EVENTO } from '../config'
+import { Ampolletas, Confeti, Gota, Header, display } from '../components/ui'
+import { pick, schedule } from '../game/draw'
+import * as sfx from '../services/sound'
+
+export interface Candidato {
+  id: string
+  nombre: string
+}
+
+type Fase = 'idle' | 'spin' | 'agua' | 'win'
+
+/**
+ * 3 · Sorteo: atardecer, luces, pista de ajedrez y la tarjeta gigante. Al girar, el nombre acelera borroso y estirado,
+ * va a tope y frena en ~9 s (curva del diseño). Al parar avisa el resultado a la App, que decide si se va al agua o gana.
+ */
+export function Sorteo(props: {
+  pool: Candidato[]
+  nube: string[]
+  aguaHechos: number
+  ganador: string | null
+  calificados: number
+  /** Cambia cada vez que el operador pide girar. */
+  girar: number
+  onResultado: (id: string) => void
+}) {
+  const { pool, nube, aguaHechos, ganador, calificados, girar, onResultado } = props
+  const [fase, setFase] = useState<Fase>(ganador ? 'win' : 'idle')
+  const [nombre, setNombre] = useState<string>(ganador ?? '¿Quién viaja?')
+  const [delay, setDelay] = useState(999)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const last = useRef<string | null>(null)
+  const poolRef = useRef(pool)
+  poolRef.current = pool
+  const handled = useRef(girar)
+
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current)
+    sfx.stopRoll()
+  }, [])
+
+  useEffect(() => {
+    if (!girar || girar === handled.current) return
+    handled.current = girar
+    if (fase === 'spin' || ganador || poolRef.current.length === 0) return
+    const steps = schedule()
+    sfx.startRoll()
+    const run = (k: number) => {
+      const p = poolRef.current
+      if (k >= steps.length) {
+        sfx.stopRoll()
+        sfx.thump()
+        setDelay(999)
+        const elegido = p.find((c) => c.id === last.current) ?? pick(p)
+        setNombre(elegido.nombre)
+        setFase(aguaHechos < EVENTO.agua ? 'agua' : 'win')
+        onResultado(elegido.id)
+        return
+      }
+      let c = pick(p)
+      if (p.length > 1) while (c.id === last.current) c = pick(p)
+      last.current = c.id
+      setNombre(c.nombre)
+      setDelay(steps[k])
+      setFase('spin')
+      sfx.tick()
+      sfx.rollLevel(steps[k] < 80 ? 1 : steps[k] < 220 ? 0.6 : 0.25)
+      timer.current = setTimeout(() => run(k + 1), steps[k])
+    }
+    run(0)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [girar])
+
+  const fast = delay < 80
+  const mid = delay < 220
+  const spinning = fase === 'spin'
+  const win = fase === 'win'
+  const agua = fase === 'agua'
+  const quedan = EVENTO.agua - aguaHechos
+
+  const label = win ? '¡Viaja a un destino sorpresa!' : agua ? '¡Al agua!' : spinning ? 'Girando…' : aguaHechos < EVENTO.agua ? `Sorteo ${aguaHechos + 1} de ${EVENTO.agua + 1}` : '¡Ahora sí, el ganador!'
+  const sub = win
+    ? 'Felicitaciones · el destino se revela en la siguiente pantalla'
+    : agua
+      ? quedan > 0
+        ? `Este nombre se va al agua. Quedan ${quedan} antes del ganador.`
+        : 'Último al agua. ¡El próximo nombre gana!'
+      : pool.length === 0
+        ? 'Todavía no hay participantes calificados en la tómbola'
+        : `${calificados} nombres en la tómbola · los ${EVENTO.agua} primeros se van al agua`
+
+  return (
+    <div className="screen" style={{ background: 'radial-gradient(ellipse at 50% 40%, #1C4A2E 0%, #10301C 60%, #0A2214 100%)', color: '#FFFFFF' }}>
+      <Header tono="noche" paso="Sorteo" />
+      <Ampolletas top={140} colores={['#FF4612', '#E8D98A', '#C5CF3B', '#FFFFFF']} />
+      <div className="drift" style={{ position: 'absolute', inset: '180px -80px 220px 0' }}>
+        {nube.slice(0, 30).map((t, k) => (
+          <span key={k} style={{ position: 'absolute', left: (k * 293) % 1800, top: (k * 157) % 660, ...display, fontSize: 40 + (k % 5) * 16, color: '#FFFFFF', opacity: 0.07, whiteSpace: 'nowrap' }}>
+            {t}
+          </span>
+        ))}
+      </div>
+      <div style={{ position: 'absolute', left: '-10%', right: '-10%', bottom: -260, height: 520, transform: 'perspective(700px) rotateX(62deg)', backgroundColor: '#F2F2F2', backgroundImage: 'conic-gradient(#141414 25%, #F2F2F2 0 50%, #141414 0 75%, #F2F2F2 0)', backgroundSize: '140px 140px', opacity: 0.9 }} />
+
+      <div style={{ position: 'absolute', left: '50%', top: 210, transform: 'translateX(-50%)', display: 'flex', alignItems: 'center', gap: 26 }}>
+        <span style={{ fontSize: 22, fontWeight: 800, color: '#C5CF3B' }}>Al agua</span>
+        {Array.from({ length: EVENTO.agua }, (_, k) => (
+          <Gota key={k} llena={k < aguaHechos} />
+        ))}
+        <span style={{ width: 2, height: 40, background: '#3E6B4C' }} />
+        <span style={{ fontSize: 22, fontWeight: 800, color: win ? '#FF4612' : '#9FB5A6' }}>Luego, el ganador</span>
+      </div>
+
+      <div style={{ position: 'absolute', left: '50%', top: 320, width: 1440, height: 400, transform: 'translateX(-50%)', borderRadius: 36, background: win ? '#FF4612' : agua ? '#0E8FD3' : '#FFFDF4', boxShadow: '0 0 0 8px rgba(255,255,255,.9), 0 40px 80px -30px rgba(0,0,0,.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', transition: 'background .25s ease' }}>
+        <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 18, background: 'repeating-linear-gradient(90deg, #3A4654 0 64px, #E8D98A 64px 96px)' }} />
+        <div
+          key={win || agua ? fase + nombre : 'giro'}
+          className={win || agua ? 'golpe' : ''}
+          style={{
+            ...display,
+            fontSize: nombre.length > 16 ? 140 : 168,
+            lineHeight: 1,
+            whiteSpace: 'nowrap',
+            color: win || agua ? '#FFFFFF' : '#1E2A36',
+            filter: `blur(${spinning ? (fast ? 7 : mid ? 2.5 : 0) : 0}px)`,
+            transform: `scale(${spinning ? (fast ? 0.82 : mid ? 0.94 : 1.04) : win || agua ? 1.08 : 1}) scaleY(${spinning && fast ? 1.35 : 1})`,
+            transition: 'transform .08s linear',
+          }}
+        >
+          {nombre}
+        </div>
+      </div>
+      <div key={label} className={win || agua ? 'golpe' : ''} style={{ position: 'absolute', left: 0, right: 0, top: 752, textAlign: 'center', ...display, fontSize: 64, color: win ? '#FF4612' : agua ? '#5CC3F5' : '#C5CF3B' }}>
+        {label}
+      </div>
+      <div style={{ position: 'absolute', left: 0, right: 0, top: 836, textAlign: 'center', fontSize: 26, color: '#DDE7DF' }}>{sub}</div>
+      {win && <Confeti n={70} colores={['#FF4612', '#C5CF3B', '#E1D640', '#FFFFFF', '#0E8FD3', '#E8D98A']} clase="conf" />}
+    </div>
+  )
+}
