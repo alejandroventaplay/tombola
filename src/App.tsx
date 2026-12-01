@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { EVENTO } from './config'
+import { Flechas } from './components/Flechas'
 import { Operador, type Pantalla } from './components/Operador'
 import { SelloVentaPlay } from './components/SelloVentaPlay'
 import { aplicar, disponibles, emptyDraw, ronda, type DrawState } from './game/draw'
@@ -95,18 +96,51 @@ export default function App() {
     const r = ronda(s, EVENTO.agua)
     setSorteo(aplicar(s, id, idsRef.current, EVENTO.agua, EVENTO.suplentes))
     if (pendiente.current) clearTimeout(pendiente.current)
-    pendiente.current = setTimeout(() => setPantalla(r === 'agua' ? 'agua' : 'ganador'), r === 'agua' ? 1600 : 2800)
+    pendiente.current = setTimeout(() => {
+      pendiente.current = null
+      setPantalla(r === 'agua' ? 'agua' : 'ganador')
+    }, r === 'agua' ? 1600 : 2800)
   }, [])
 
   const accionGirar = useCallback(() => {
     sfx.unlockAudio()
     if (ronda(sorteo, EVENTO.agua) === 'terminado') return
+    // Recién paró y va camino a la piscina o al ganador: no se puede girar encima de esa transición.
+    if (pendiente.current && pantalla === 'sorteo') return
     if (pantalla !== 'sorteo') {
       if (pendiente.current) clearTimeout(pendiente.current)
       setPantalla('sorteo')
       setTimeout(() => setGirar((g) => g + 1), 450)
     } else setGirar((g) => g + 1)
   }, [pantalla, sorteo])
+
+  /** Paso siguiente del show (lo usan la flecha, → y el control de presentaciones). */
+  const r = ronda(sorteo, EVENTO.agua)
+  const siguiente: { corto: string; largo: string } | null =
+    pantalla === 'inscripcion'
+      ? { corto: 'En vivo', largo: 'Siguiente: en vivo' }
+      : pantalla === 'envivo'
+        ? { corto: 'Sorteo', largo: 'Siguiente: el sorteo' }
+        : pantalla === 'sorteo'
+          ? r === 'terminado'
+            ? { corto: 'Destino', largo: 'Ver el destino' }
+            : { corto: 'Girar', largo: r === 'ganador' ? 'Girar por el premio' : 'Girar' }
+          : pantalla === 'agua'
+            ? { corto: 'Girar', largo: r === 'ganador' ? 'Girar por el premio' : 'Girar de nuevo' }
+            : null
+  const avanzar = useCallback(() => {
+    sfx.unlockAudio()
+    if (pantalla === 'inscripcion') ir('envivo')
+    else if (pantalla === 'envivo') ir('sorteo')
+    else if (pantalla === 'sorteo' && ronda(sorteo, EVENTO.agua) === 'terminado') ir('ganador')
+    else if (pantalla === 'sorteo' || pantalla === 'agua') accionGirar()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pantalla, sorteo, ir])
+  const retroceder = useCallback(() => {
+    if (pantalla === 'envivo') ir('inscripcion')
+    else if (pantalla === 'sorteo' || pantalla === 'agua') ir('envivo')
+    else if (pantalla === 'ganador') ir('sorteo')
+  }, [pantalla, ir])
 
   const reiniciar = useCallback(() => {
     if (pendiente.current) clearTimeout(pendiente.current)
@@ -123,7 +157,13 @@ export default function App() {
       else if (k === '2') ir('envivo')
       else if (k === '3') ir('sorteo')
       else if (k === '4' && sorteo.winner) ir('ganador')
-      else if (k === ' ' || k === 'enter') {
+      else if (k === 'arrowright' || k === 'pagedown') {
+        e.preventDefault()
+        avanzar()
+      } else if (k === 'arrowleft' || k === 'pageup') {
+        e.preventDefault()
+        retroceder()
+      } else if (k === ' ' || k === 'enter') {
         e.preventDefault()
         accionGirar()
       } else if (k === 'v' && sorteo.winner) {
@@ -137,7 +177,7 @@ export default function App() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [ir, accionGirar, sorteo.winner])
+  }, [ir, accionGirar, avanzar, retroceder, sorteo.winner])
 
   const fuera = sorteo.out.map(nombreDe)
 
@@ -158,6 +198,7 @@ export default function App() {
       )}
       {pantalla === 'agua' && lista.length > 0 && <AlAgua key={sorteo.out.length} nombre={fuera[fuera.length - 1] ?? ''} fuera={fuera} />}
       {pantalla === 'ganador' && sorteo.winner && nombreDe(sorteo.winner) && <Ganador key={revelar} ganador={nombreDe(sorteo.winner)} suplentes={sorteo.suplentes.map(nombreDe)} sorteados={calificados.length} />}
+      {!panel && <Flechas siempre={demo} siguiente={siguiente} onSiguiente={avanzar} onAnterior={retroceder} puedeVolver={pantalla !== 'inscripcion'} />}
       <SelloVentaPlay />
       {panel && (
         <Operador

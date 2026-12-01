@@ -110,7 +110,7 @@ export function Operador(props: {
           ))}
         </div>
       </section>
-      <div style={{ fontSize: 13, color: '#9FB5A6' }}>Atajos: 1 2 3 4 pantallas · Espacio girar · V repetir revelación · D simular · M sonido · F pantalla completa · O este panel</div>
+      <div style={{ fontSize: 13, color: '#9FB5A6' }}>Atajos: → avanzar · ← volver · 1 2 3 4 pantallas · Espacio girar · V repetir revelación · D simular · M sonido · F pantalla completa · O este panel</div>
     </div>
   )
 }

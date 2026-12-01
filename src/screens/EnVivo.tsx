@@ -28,7 +28,7 @@ export function EnVivo({ lista, eventos }: { lista: Participante[]; eventos: Eve
   return (
     <div className="screen" style={{ background: '#FBF7E8', color: '#1E2A36' }}>
       <Header tono="dia" paso="En vivo" />
-      <div style={{ position: 'absolute', left: 72, right: 72, top: 160, bottom: 96, display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 470px', gap: 36 }}>
+      <div style={{ position: 'absolute', left: 72, right: 116, top: 160, bottom: 96, display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 470px', gap: 36 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 22, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 36 }}>
             <div>
