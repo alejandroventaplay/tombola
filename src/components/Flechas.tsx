@@ -58,3 +58,27 @@ export function Flechas({ siempre, siguiente, onSiguiente, onAnterior, puedeVolv
     </>
   )
 }
+
+/** «¿Empezar de nuevo?»: aparece al pedir «siguiente» en la pantalla del ganador. → o Enter = sí, ← o Esc = no. */
+export function Confirmar({ onSi, onNo }: { onSi: () => void; onNo: () => void }) {
+  return (
+    <div role="dialog" aria-modal="true" aria-labelledby="conf-titulo" style={{ position: 'absolute', inset: 0, zIndex: 60, background: 'rgba(16, 48, 28, .82)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div className="golpe" style={{ width: 860, background: '#FFFDF4', color: '#1E2A36', borderRadius: 32, overflow: 'hidden', boxShadow: '0 40px 90px rgba(0,0,0,.5)', textAlign: 'center' }}>
+        <div style={{ height: 18, background: 'repeating-linear-gradient(90deg, #3A4654 0 64px, #E8D98A 64px 96px)' }} />
+        <div style={{ padding: '48px 56px 52px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
+          <h2 id="conf-titulo" style={{ margin: 0, fontFamily: 'var(--display)', fontWeight: 400, fontSize: 76, lineHeight: 1, textTransform: 'uppercase' }}>¿Empezar de nuevo?</h2>
+          <p style={{ margin: 0, fontSize: 26, color: '#4A5560' }}>El sorteo vuelve a cero y regresa a la pantalla del QR. Los participantes se mantienen.</p>
+          <div style={{ display: 'flex', gap: 18, marginTop: 14 }}>
+            <button type="button" onClick={onNo} style={{ minWidth: 220, minHeight: 72, borderRadius: 18, border: '3px solid #1E2A36', background: 'transparent', color: '#1E2A36', fontSize: 26, fontWeight: 800 }}>
+              No, seguir aquí
+            </button>
+            <button type="button" autoFocus onClick={onSi} style={{ minWidth: 300, minHeight: 72, borderRadius: 18, border: 0, background: '#FF4612', color: '#FFFFFF', fontFamily: 'var(--display)', fontSize: 34, textTransform: 'uppercase' }}>
+              Sí, empezar de nuevo
+            </button>
+          </div>
+          <span style={{ fontSize: 18, color: '#4A5560' }}>→ o Enter: sí · ← o Esc: no</span>
+        </div>
+      </div>
+    </div>
+  )
+}

@@ -1,6 +1,6 @@
 /** Todo lo que se ajusta del evento en un solo lugar. */
 export const EVENTO = {
-  titulo: 'Tómbola de campo',
+  titulo: 'Tómbola',
   destino: 'RÍO DE JANEIRO',
   pais: 'Brasil',
   premio: '2 pasajes · ida y vuelta',

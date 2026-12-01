@@ -1,4 +1,4 @@
-# CLAUDE.md — Tómbola de campo (Auxilia × Reparación Express)
+# CLAUDE.md — Tómbola (día de campo Auxilia × Reparación Express)
 
 Contexto completo para seguir este proyecto en Claude Code. Leer entero antes de tocar código.
 
@@ -62,6 +62,20 @@ sin animación y sin QR. Decisión de Alejandro (30-nov): VentaPlay no es un mom
 `POST /api/participantes` `{ telefono, nombre, estado: respondiendo|calificado|no_califica, pregunta?, total? }`. Detalle en `docs/API.md`.
 Los celulares nunca llegan a la pantalla. Token opcional `TOMBOLA_TOKEN` (variable de servidor, nunca `VITE_*`).
 
+## Demo y control del show
+
+Todo avanza con **→** (o la pestaña naranja del borde derecho, o un control de presentaciones; ← vuelve):
+EN VIVO → SORTEO → GIRAR → SIGUE (tras cada «al agua») → … → ganador → OTRA VEZ, que abre «¿Empezar de nuevo?»
+(→/Enter sí: sorteo a cero y vuelve a la inscripción, con los mismos participantes; ←/Esc no). La pestaña se ve siempre con
+la simulación (D); en el evento real solo al mover el mouse. Decisión de Alejandro (30-nov): la demo debe poder hacerse entera con →.
+
+## Decisiones del feedback (30-nov, página de feedback https://claude.ai/artifact/Tym2iJfeGpeVwjtTK2h3eC)
+
+- Título solo «Tómbola» en todas las pantallas; logo de Auxilia más grande (letras del tamaño de Reparación Express).
+- Paso 3: «Respondiendo correctamente las 3 preguntas entras a la tómbola».
+- Al agua: el nombre cae, salpica, se hunde en el mar y desaparece (3,2 s) con burbujas; la nube del sorteo ya no los muestra.
+- Ganador: paisaje de Río (sol, Pan de Azúcar, palmeras, mar) transparente dentro del pase; «¡Gracias a todos por participar!» grande + «¡A disfrutar de la fiesta!».
+
 ## Reglas de trabajo con Alejandro (dueño)
 
 - Español, conciso y directo. Ejecuta tú los comandos; no le pidas correr cosas.
@@ -71,7 +85,8 @@ Los celulares nunca llegan a la pantalla. Token opcional `TOMBOLA_TOKEN` (variab
 
 ## Estado
 
-- **Sprint 1 (hecho):** front completo con las animaciones del diseño, endpoint local + simulador, panel del operador, sonidos, tests.
+- **Sprint 1 (hecho):** front completo con las animaciones del diseño, endpoint local + simulador, panel del operador, sonidos, tests,
+  sello de VentaPlay, demo con → y feedback 1 aplicado.
 - **Sprint 2:** repo en GitHub + Vercel; `/api/participantes` como función de Vercel con almacenamiento compartido
   (Supabase o KV) reutilizando `server/participantes.ts`; conectar el bot del CRM; dominio del evento.
 - Pendiente con el cliente: número de WhatsApp del bot (`VITE_WHATSAPP_NUMERO`), preguntas finales, confirmar destino y premio.

@@ -21,7 +21,7 @@
 Sello fijo y discreto en la esquina inferior derecha de todas las pantallas («Tómbola hecha por VentaPlay» + WhatsApp). Sin QR: el único código en pantalla es el del sorteo.
 
 ## La flecha (lo más fácil)
-La pestaña naranja pegada al borde derecho avanza el show paso a paso y dice qué viene: EN VIVO → SORTEO → GIRAR (cada giro) → DESTINO.
+La pestaña naranja pegada al borde derecho avanza el show paso a paso y dice qué viene: EN VIVO → SORTEO → GIRAR → SIGUE (tras cada «al agua») → … → OTRA VEZ (pregunta «¿Empezar de nuevo?»: → o Enter sí, ← o Esc no).
 Funciona con clic, con la tecla → y con un control de presentaciones. ← vuelve atrás.
 En modo simulación (D) se ve siempre; en el evento real aparece solo al mover el mouse y se esconde sola a los 4 s.
 

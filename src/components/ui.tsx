@@ -24,7 +24,7 @@ export function Header({ tono, paso }: { tono: 'dia' | 'noche'; paso: string }) 
           background: noche ? '#10301C' : '#FBF7E8',
         }}
       >
-        <img src={noche ? auxBlanco : auxNaranjo} alt="Auxilia" style={{ height: 46, width: 'auto', justifySelf: 'start' }} />
+        <img src={noche ? auxBlanco : auxNaranjo} alt="Auxilia" style={{ height: 70, width: 'auto', justifySelf: 'start' }} />
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
           <span style={{ ...display, fontSize: 46, lineHeight: 1, color: noche ? '#FFFFFF' : '#1E2A36' }}>{EVENTO.titulo}</span>
           <span

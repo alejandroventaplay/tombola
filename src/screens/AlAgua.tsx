@@ -47,6 +47,9 @@ export function AlAgua({ nombre, fuera }: { nombre: string; fuera: string[] }) {
         <svg className="wave2" style={{ position: 'absolute', left: -240, top: 40, opacity: 0.35 }} width="2400" height="40" viewBox="0 0 2400 40" aria-hidden="true">
           <path d={ola(20, 20)} fill="none" stroke="#FFFFFF" strokeWidth="3" />
         </svg>
+        {Array.from({ length: 14 }, (_, k) => (
+          <span key={'b' + k} className="burbuja" style={{ position: 'absolute', left: `calc(50% + ${((k * 97) % 600) - 300}px)`, top: 230 + (k % 4) * 15, width: 10 + (k % 3) * 8, height: 10 + (k % 3) * 8, borderRadius: '50%', border: '3px solid rgba(255,255,255,.75)', animationDelay: `${1.3 + (k % 7) * 0.3}s` }} />
+        ))}
         <span className="ripple" style={{ position: 'absolute', left: '50%', top: 20, width: 700, height: 90, borderRadius: '50%', border: '4px solid rgba(255,255,255,.7)' }} />
         <span className="ripple" style={{ position: 'absolute', left: '50%', top: 20, width: 700, height: 90, borderRadius: '50%', border: '4px solid rgba(255,255,255,.5)', animationDelay: '1s' }} />
       </div>

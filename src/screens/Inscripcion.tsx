@@ -32,7 +32,7 @@ export function Inscripcion({ participando }: { participando: number }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           {paso(1, 'Escanea el código con tu celular')}
           {paso(2, `Envía «${EVENTO.whatsappTexto}» por WhatsApp`)}
-          {paso(3, 'Responde bien y entras a la tómbola')}
+          {paso(3, 'Respondiendo correctamente las 3 preguntas entras a la tómbola')}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 22, background: '#1E2A36', color: '#FFFFFF', borderRadius: 22, padding: '20px 28px', width: 'fit-content' }}>
           <span style={{ position: 'relative', width: 16, height: 16 }}>

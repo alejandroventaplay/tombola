@@ -5,6 +5,41 @@ import * as sfx from '../services/sound'
 
 const ABC = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'
 
+/** Marca de agua de Río de Janeiro detrás del pase: sol, Pan de Azúcar, palmeras y mar, muy suave. */
+function Palmera({ x, h, flip }: { x: number; h: number; flip?: boolean }) {
+  const s = flip ? -1 : 1
+  return (
+    <g transform={`translate(${x} 292) scale(${s} 1)`}>
+      <path d={`M0 0 C ${-6} ${-h * 0.4} ${10} ${-h * 0.75} ${22} ${-h}`} stroke="#2E6B3F" strokeWidth="9" fill="none" strokeLinecap="round" />
+      <g transform={`translate(22 ${-h})`} fill="#2E6B3F">
+        <path d="M0 0 C -30 -20 -70 -15 -95 10 C -60 -2 -30 0 0 0Z" />
+        <path d="M0 0 C 30 -22 72 -18 96 6 C 62 -4 32 -2 0 0Z" />
+        <path d="M0 0 C -12 -30 -40 -52 -70 -55 C -42 -40 -20 -22 0 0Z" />
+        <path d="M0 0 C 14 -32 44 -52 74 -52 C 46 -38 22 -20 0 0Z" />
+        <path d="M0 0 C -4 -26 4 -50 18 -66 C 10 -44 6 -22 0 0Z" />
+      </g>
+    </g>
+  )
+}
+function PaisajeRio() {
+  const ola = (y: number, a: number) => {
+    let d = `M0 ${y}`
+    for (let x = 0; x < 1200; x += 80) d += ` Q ${x + 40} ${y - a} ${x + 80} ${y}`
+    return d + ' V 320 H 0 Z'
+  }
+  return (
+    <svg aria-hidden="true" viewBox="0 0 1120 320" preserveAspectRatio="xMidYMax meet" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0.2, pointerEvents: 'none' }}>
+      <circle cx="840" cy="120" r="70" fill="#FF7A3D" />
+      <path d="M520 300 C 560 200 600 130 640 120 C 680 110 700 190 720 240 C 740 200 760 170 790 172 C 830 176 850 240 880 300 Z" fill="#1E2A36" />
+      <path d={ola(282, 10)} fill="#0E8FD3" />
+      <path d={ola(300, 8)} fill="#0A6FA8" />
+      <Palmera x={60} h={230} />
+      <Palmera x={140} h={170} flip />
+      <Palmera x={1060} h={210} flip />
+    </svg>
+  )
+}
+
 /** Arma el destino letra a letra como un tablero de aeropuerto (tiempos del diseño: 85 ms por cuadro, una letra cada 3). */
 function useRevelacion(objetivo: string) {
   const [tick, setTick] = useState(0)
@@ -52,12 +87,13 @@ export function Ganador({ ganador, suplentes, sorteados }: { ganador: string; su
       </div>
 
       <div style={{ position: 'absolute', left: '50%', top: 310, transform: 'translateX(-50%)', width: 1640, height: 520, display: 'flex', borderRadius: 32, overflow: 'hidden', background: '#FFFDF4', color: '#1E2A36', boxShadow: '0 40px 90px -30px rgba(60, 10, 0, .7)' }}>
-        <div style={{ flex: 1, minWidth: 0, padding: '40px 50px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ position: 'relative', flex: 1, minWidth: 0, padding: '40px 50px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+          <PaisajeRio />
+          <div style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontSize: 20, fontWeight: 800, letterSpacing: 0.5, color: '#6B7A1E' }}>PASE DE ABORDAJE · {EVENTO.titulo.toUpperCase()}</span>
             <span style={{ fontSize: 20, fontWeight: 800, color: '#4A5560' }}>{EVENTO.premio.toUpperCase()}</span>
           </div>
-          <div>
+          <div style={{ position: 'relative' }}>
             <div style={{ fontSize: 20, fontWeight: 800, color: '#4A5560', marginBottom: 12 }}>Destino</div>
             <div style={{ display: 'flex', gap: 6 }}>
               {destino.split('').map((t, i) => {
@@ -83,7 +119,7 @@ export function Ganador({ ganador, suplentes, sorteados }: { ganador: string; su
               )}
             </div>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 16, borderTop: '2px dashed #E0D6B4', paddingTop: 18 }}>
+          <div style={{ position: 'relative', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 16, borderTop: '2px dashed #E0D6B4', paddingTop: 18 }}>
             <div>
               <div style={{ fontSize: 16, fontWeight: 800, color: '#4A5560' }}>Pasajeros</div>
               <div style={{ fontFamily: 'var(--display)', fontSize: 36 }}>2</div>
@@ -119,7 +155,10 @@ export function Ganador({ ganador, suplentes, sorteados }: { ganador: string; su
 
       <Confeti n={80} colores={['#FFFFFF', '#C5CF3B', '#E1D640', '#1E2A36', '#0E8FD3', '#FFF4C2']} clase="conf-ganador" redondos base={3.2} rango={0.7} retraso={0.3} />
 
-      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 70, textAlign: 'center', fontSize: 30, fontWeight: 800, color: '#FFF4C2' }}>Gracias a todos por participar · ¡a disfrutar el día de campo!</div>
+      <div className="rise" style={{ position: 'absolute', left: 0, right: 0, bottom: 64, textAlign: 'center', color: '#FFF4C2', animationDelay: '.4s' }}>
+        <div style={{ fontFamily: 'var(--display)', fontSize: 64, lineHeight: 1, textTransform: 'uppercase' }}>¡Gracias a todos por participar!</div>
+        <div style={{ fontSize: 34, fontWeight: 800, marginTop: 10 }}>¡A disfrutar de la fiesta!</div>
+      </div>
     </div>
   )
 }
