@@ -43,7 +43,7 @@ function Stage({ children }: { children: ReactNode }) {
 }
 
 export default function App() {
-  const { lista, online, eventos } = useParticipantes()
+  const { lista, online, eventos, local } = useParticipantes()
   const [pantalla, setPantalla] = useState<Pantalla>(() => (new URLSearchParams(location.search).get('pantalla') as Pantalla) || 'inscripcion')
   const [sorteo, setSorteo] = useState<DrawState>(leerSorteo)
   const [girar, setGirar] = useState(0)
@@ -110,13 +110,21 @@ export default function App() {
     } else setGirar((g) => g + 1)
   }, [pantalla, sorteo])
 
+  /*
+   * Demo: en «En vivo» sin nadie todavía, → primero hace llegar a los participantes (simulador) y recién después va al sorteo.
+   * Solo sin servidor (sitio publicado de demo) o en el notebook (npm run dev): con el CRM real nunca se inventa gente.
+   */
+  const llegada = pantalla === 'envivo' && !demo && visibles.length === 0 && (local || import.meta.env.DEV)
+
   /** Paso siguiente del show (lo usan la flecha, → y el control de presentaciones). */
   const r = ronda(sorteo, EVENTO.agua)
   const siguiente: { corto: string; largo: string } | null =
     pantalla === 'inscripcion'
       ? { corto: 'En vivo', largo: 'Siguiente: en vivo' }
       : pantalla === 'envivo'
-        ? { corto: 'Sorteo', largo: 'Siguiente: el sorteo' }
+        ? llegada
+          ? { corto: 'Llegan', largo: 'Que lleguen los participantes' }
+          : { corto: 'Sorteo', largo: 'Siguiente: el sorteo' }
         : pantalla === 'sorteo'
           ? r === 'terminado'
             ? { corto: 'Destino', largo: 'Ver el destino' }
@@ -129,12 +137,13 @@ export default function App() {
   const avanzar = useCallback(() => {
     sfx.unlockAudio()
     if (pantalla === 'inscripcion') ir('envivo')
+    else if (llegada) setDemo(true)
     else if (pantalla === 'envivo') ir('sorteo')
     else if (pantalla === 'sorteo' && ronda(sorteo, EVENTO.agua) === 'terminado') ir('ganador')
     else if (pantalla === 'sorteo' || pantalla === 'agua') accionGirar()
     else if (pantalla === 'ganador') setConfirmar(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pantalla, sorteo, ir])
+  }, [pantalla, sorteo, ir, llegada])
   const retroceder = useCallback(() => {
     if (pantalla === 'envivo') ir('inscripcion')
     else if (pantalla === 'sorteo' || pantalla === 'agua') ir('envivo')
@@ -233,6 +242,7 @@ export default function App() {
           sonido={sonido}
           toggleSonido={() => setSonido((s) => !s)}
           online={online}
+          local={local}
           lista={lista}
           ocultar={(id, o) => void ocultar(id, o)}
           cerrar={() => setPanel(false)}

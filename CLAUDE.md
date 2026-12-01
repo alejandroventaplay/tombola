@@ -65,9 +65,12 @@ Los celulares nunca llegan a la pantalla. Token opcional `TOMBOLA_TOKEN` (variab
 ## Demo y control del show
 
 Todo avanza con **→** (o la pestaña naranja del borde derecho, o un control de presentaciones; ← vuelve):
-EN VIVO → SORTEO → GIRAR → SIGUE (tras cada «al agua») → … → ganador → OTRA VEZ, que abre «¿Empezar de nuevo?»
+EN VIVO → LLEGAN (solo si no hay nadie y es demo: arranca el simulador) → SORTEO → GIRAR → SIGUE (tras cada «al agua») → … → ganador → OTRA VEZ, que abre «¿Empezar de nuevo?»
 (→/Enter sí: sorteo a cero y vuelve a la inscripción, con los mismos participantes; ←/Esc no). La pestaña se ve siempre con
 la simulación (D); en el evento real solo al mover el mouse. Decisión de Alejandro (30-nov): la demo debe poder hacerse entera con →.
+Modo demo sin servidor (1-dic): si `/api/participantes` da 404 (sitio en Vercel antes del sprint 2), la lista vive en el
+navegador (localStorage) y el simulador escribe ahí. Un error de red o 5xx sigue mostrando «sin conexión». «Llegan» solo
+aparece en ese modo o con `npm run dev`; con el CRM real nunca se inventa gente.
 
 ## Decisiones del feedback (30-nov, página de feedback https://claude.ai/artifact/Tym2iJfeGpeVwjtTK2h3eC)
 

@@ -58,6 +58,7 @@ export function Operador(props: {
   sonido: boolean
   toggleSonido: () => void
   online: boolean
+  local?: boolean
   lista: Participante[]
   ocultar: (id: string, oculto: boolean) => void
   cerrar: () => void
@@ -74,7 +75,7 @@ export function Operador(props: {
         </button>
       </div>
       <div style={{ fontSize: 15, color: '#C9D6C6', lineHeight: 1.5 }}>
-        <span style={{ color: props.online ? '#C5CF3B' : '#FF8A66', fontWeight: 800 }}>{props.online ? '● Conectado' : '● Sin conexión con el servidor'}</span> · {lista.length} participantes · {cal} en la tómbola
+        <span style={{ color: props.online ? '#C5CF3B' : '#FF8A66', fontWeight: 800 }}>{props.local ? '● Modo demo (sin servidor, datos en este navegador)' : props.online ? '● Conectado' : '● Sin conexión con el servidor'}</span> · {lista.length} participantes · {cal} en la tómbola
         <br />
         CRM → <code style={{ color: '#FFFFFF' }}>POST {endpoint}</code>
       </div>
