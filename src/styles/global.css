@@ -36,10 +36,6 @@ body {
   user-select: none;
   -webkit-user-select: none;
 }
-body.sin-cursor,
-body.sin-cursor * {
-  cursor: none !important;
-}
 button {
   font-family: inherit;
   cursor: pointer;

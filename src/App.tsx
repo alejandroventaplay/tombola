@@ -65,11 +65,6 @@ export default function App() {
   useEffect(() => (demo ? startDemo() : undefined), [demo])
   useEffect(() => sfx.setMuted(!sonido), [sonido])
 
-  // Cursor oculto en la pantalla grande salvo con el panel abierto.
-  useEffect(() => {
-    document.body.classList.toggle('sin-cursor', !panel)
-  }, [panel])
-
   const visibles = useMemo(() => lista.filter((p) => !p.oculto), [lista])
   const calificados = useMemo(() => visibles.filter((p) => p.estado === 'calificado'), [visibles])
   const nombreDe = useCallback((id: string | null) => lista.find((p) => p.id === id)?.nombre ?? '', [lista])
@@ -243,7 +238,12 @@ export default function App() {
           cerrar={() => setPanel(false)}
         />
       )}
-      {!online && !panel && <div style={{ position: 'absolute', right: 16, bottom: 12, zIndex: 40, fontSize: 14, color: '#FF8A66', fontWeight: 800 }}>● sin conexión con el servidor</div>}
+      {/* Abajo a la izquierda: la esquina derecha es del sello de VentaPlay. */}
+      {!online && !panel && (
+        <div style={{ position: 'absolute', left: 0, bottom: 0, zIndex: 40, height: 44, display: 'flex', alignItems: 'center', padding: '0 20px 0 18px', background: '#FFFDF4', borderTopRightRadius: 16, fontFamily: 'var(--sans)', fontSize: 15, color: '#E0582E', fontWeight: 800, whiteSpace: 'nowrap' }}>
+          ● Sin conexión con el servidor
+        </div>
+      )}
     </Stage>
   )
 }
