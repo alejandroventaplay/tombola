@@ -22,3 +22,6 @@ export function numeroVisible(): string {
   if (d.startsWith('569') && d.length === 11) return `+56 9 ${d.slice(3, 7)} ${d.slice(7)}`
   return '+' + d
 }
+
+/** VentaPlay (quien hizo la tómbola): solo un sello fijo y discreto; nunca compite con el cliente ni con el sorteo. */
+export const VENTAPLAY = { whatsapp: '+56 9 5950 7128' } as const

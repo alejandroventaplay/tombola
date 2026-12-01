@@ -17,5 +17,8 @@
 - **V** repite la revelación del destino.
 - Si se recarga la página, el sorteo sigue donde estaba (queda guardado en el navegador). «Reiniciar sorteo» lo deja en cero.
 
+## VentaPlay
+Sello fijo y discreto en la esquina inferior derecha de todas las pantallas («Tómbola hecha por VentaPlay» + WhatsApp). Sin QR: el único código en pantalla es el del sorteo.
+
 ## Atajos
 1 2 3 4 pantallas · Espacio girar · V repetir revelación · O panel · D simular · M sonido · F pantalla completa · Esc cerrar panel

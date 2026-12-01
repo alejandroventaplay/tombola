@@ -52,6 +52,11 @@ docs/                     API.md (para el CRM), OPERACION.md (día del evento)
 5 Ganador (el destino se arma letra a letra, timbre «¡Buen viaje!», fanfarria, suplentes en el pase).
 Atajos: 1 2 3 4 · Espacio · V (repetir revelación) · O (panel) · D (simular) · M (sonido) · F (pantalla completa).
 
+## VentaPlay
+
+Solo `components/SelloVentaPlay.tsx`: un talón chico fijo en la esquina inferior derecha, igual en todas las pantallas,
+sin animación y sin QR. Decisión de Alejandro (30-nov): VentaPlay no es un momento del concurso, es una firma quieta y permanente.
+
 ## Endpoint del CRM
 
 `POST /api/participantes` `{ telefono, nombre, estado: respondiendo|calificado|no_califica, pregunta?, total? }`. Detalle en `docs/API.md`.

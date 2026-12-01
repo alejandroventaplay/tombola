@@ -72,6 +72,15 @@ export function Sorteo(props: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [girar])
 
+  // Si el sorteo ya tiene ganador (p. ej. al volver a esta pantalla), se muestra fijo en naranjo.
+  useEffect(() => {
+    if (ganador && fase !== 'spin') {
+      setFase('win')
+      setNombre(ganador)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ganador])
+
   const fast = delay < 80
   const mid = delay < 220
   const spinning = fase === 'spin'

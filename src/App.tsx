@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { EVENTO } from './config'
 import { Operador, type Pantalla } from './components/Operador'
+import { SelloVentaPlay } from './components/SelloVentaPlay'
 import { aplicar, disponibles, emptyDraw, ronda, type DrawState } from './game/draw'
 import { startDemo } from './services/demo'
 import { borrarTodo, ocultar, useParticipantes } from './services/participantes'
@@ -149,14 +150,15 @@ export default function App() {
           pool={pool}
           nube={calificados.map((p) => p.nombre)}
           aguaHechos={Math.min(sorteo.out.length, EVENTO.agua)}
-          ganador={sorteo.winner ? nombreDe(sorteo.winner) : null}
+          ganador={sorteo.winner ? nombreDe(sorteo.winner) || null : null}
           calificados={calificados.length}
           girar={girar}
           onResultado={onResultado}
         />
       )}
-      {pantalla === 'agua' && <AlAgua key={sorteo.out.length} nombre={fuera[fuera.length - 1] ?? ''} fuera={fuera} />}
-      {pantalla === 'ganador' && sorteo.winner && <Ganador key={revelar} ganador={nombreDe(sorteo.winner)} suplentes={sorteo.suplentes.map(nombreDe)} sorteados={calificados.length} />}
+      {pantalla === 'agua' && lista.length > 0 && <AlAgua key={sorteo.out.length} nombre={fuera[fuera.length - 1] ?? ''} fuera={fuera} />}
+      {pantalla === 'ganador' && sorteo.winner && nombreDe(sorteo.winner) && <Ganador key={revelar} ganador={nombreDe(sorteo.winner)} suplentes={sorteo.suplentes.map(nombreDe)} sorteados={calificados.length} />}
+      <SelloVentaPlay />
       {panel && (
         <Operador
           pantalla={pantalla}

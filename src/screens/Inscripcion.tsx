@@ -54,7 +54,7 @@ export function Inscripcion({ participando }: { participando: number }) {
         </p>
       </div>
 
-      <div style={{ position: 'absolute', left: 96, right: 96, bottom: 34, height: 92, display: 'flex', alignItems: 'center', gap: 24, background: '#FFFDF4', borderRadius: 18, padding: '0 28px', boxShadow: '0 10px 30px -14px rgba(0, 0, 0, .35)' }}>
+      <div style={{ position: 'absolute', left: 96, right: 96, bottom: 58, height: 92, display: 'flex', alignItems: 'center', gap: 24, background: '#FFFDF4', borderRadius: 18, padding: '0 28px', boxShadow: '0 10px 30px -14px rgba(0, 0, 0, .35)' }}>
         <Avion size={44} color="#FF4612" className="bob" />
         <span style={{ fontSize: 26, fontWeight: 800 }}>El premio:</span>
         <span style={{ ...display, fontSize: 40 }}>{EVENTO.premio} · destino</span>
