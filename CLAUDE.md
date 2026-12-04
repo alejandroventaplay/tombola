@@ -90,6 +90,9 @@ aparece en ese modo o con `npm run dev`; con el CRM real nunca se inventa gente.
 - Canal (`src/services/control.ts`): BroadcastChannel (mismo navegador) + `/api/control` en memoria del servidor de Vite
   (otro equipo en la misma wifi: `http://IP-del-notebook:5240/control`). En Vercel no hay `/api/control`: ahí el control
   solo funciona en el mismo navegador. La pantalla es dueña del sorteo; el control manda comandos y muestra el estado.
+- **Ganador = tómbola física** (4-dic): en la ronda del premio el control pide elegir el nombre que salió de la tómbola física
+  (buscador sin tildes; no aparecen los que se fueron al agua). Sin elección no se puede iniciar. La pantalla gira igual
+  y al frenar cae en el elegido (`forzado` en `Sorteo`). Los 2 al agua siguen siendo al azar.
 
 ## Reglas de trabajo con Alejandro (dueño)
 

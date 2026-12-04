@@ -36,6 +36,8 @@ export function Sorteo(props: {
   parar: number
   onResultado: (id: string) => void
   onEtapa?: (e: Etapa) => void
+  /** Ronda del premio: id elegido en el control (tómbola física). La tómbola gira igual y cae en este nombre. */
+  forzado?: string | null
 }) {
   const { pool, nube, aguaHechos, ganador, calificados, iniciar, parar, onResultado, onEtapa } = props
   const [fase, setFase] = useState<Fase>(ganador ? 'win' : 'idle')
@@ -53,6 +55,8 @@ export function Sorteo(props: {
   etapaRef.current = onEtapa
   const aguaRef = useRef(aguaHechos)
   aguaRef.current = aguaHechos
+  const forzadoRef = useRef(props.forzado ?? null)
+  forzadoRef.current = props.forzado ?? null
   const resultadoRef = useRef(onResultado)
   resultadoRef.current = onResultado
   const avisar = (e: Etapa) => etapaRef.current?.(e)
@@ -87,7 +91,8 @@ export function Sorteo(props: {
         sfx.stopRoll()
         sfx.thump()
         setDelay(999)
-        const elegido = p.find((c) => c.id === last.current) ?? pick(p)
+        const forzado = aguaRef.current >= EVENTO.agua ? p.find((c) => c.id === forzadoRef.current) : undefined
+        const elegido = forzado ?? p.find((c) => c.id === last.current) ?? pick(p)
         setNombre(elegido.nombre)
         setFase(aguaRef.current < EVENTO.agua ? 'agua' : 'win')
         avisar('resultado')

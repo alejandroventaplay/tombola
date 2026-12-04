@@ -57,6 +57,8 @@ export default function App() {
   const [parar, setParar] = useState(0)
   const [etapa, setEtapa] = useState<Etapa>('quieta')
   const [transicion, setTransicion] = useState(false)
+  /** Ganador elegido desde el control (sale de la tómbola física). */
+  const [forzado, setForzado] = useState<string | null>(null)
   const [revelar, setRevelar] = useState(0)
   const [panel, setPanel] = useState(false)
   const [confirmar, setConfirmar] = useState(false)
@@ -184,6 +186,7 @@ export default function App() {
     if (pendiente.current) clearTimeout(pendiente.current)
     setConfirmar(false)
     setTransicion(false)
+    setForzado(null)
     setSorteo(emptyDraw())
     setPantalla(INICIO)
   }, [])
@@ -191,6 +194,7 @@ export default function App() {
   const reiniciar = useCallback(() => {
     if (pendiente.current) clearTimeout(pendiente.current)
     setTransicion(false)
+    setForzado(null)
     setSorteo(emptyDraw())
     setPantalla('sorteo')
   }, [])
@@ -208,7 +212,10 @@ export default function App() {
       setPantalla('ganador')
       setRevelar((x) => x + 1)
     } else if (c.accion === 'reiniciar') empezarDeNuevo()
-    else if (c.accion === 'sonido') setSonido((x) => !x)
+    else if (c.accion === 'elegir') {
+      if (ronda(sorteo, EVENTO.agua) !== 'ganador' || etapa === 'frenando') return
+      setForzado(c.participante && pool.some((x) => x.id === c.participante) ? c.participante : null)
+    } else if (c.accion === 'sonido') setSonido((x) => !x)
     else if (c.accion === 'pantallaCompleta') void document.documentElement.requestFullscreen?.().catch(() => {})
   }
   useEffect(() => escucharComandos((c) => comandoRef.current(c)), [])
@@ -226,6 +233,8 @@ export default function App() {
     ultimo: transicion ? (ganadorNombre ?? nombresFuera[nombresFuera.length - 1] ?? null) : null,
     transicion,
     participantes: calificados.length,
+    disponibles: r === 'ganador' ? pool : [],
+    elegido: r === 'ganador' && forzado ? { id: forzado, nombre: nombreDe(forzado) } : null,
     sonido,
   }
   const estadoRef = useRef(estadoPantalla)
@@ -290,6 +299,7 @@ export default function App() {
           parar={parar}
           onResultado={onResultado}
           onEtapa={setEtapa}
+          forzado={forzado}
         />
       )}
       {pantalla === 'agua' && lista.length > 0 && <AlAgua key={sorteo.out.length} nombre={fuera[fuera.length - 1] ?? ''} fuera={fuera} />}

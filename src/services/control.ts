@@ -8,11 +8,13 @@
  */
 import type { Pantalla } from '../components/Operador'
 
-export type Accion = 'iniciar' | 'parar' | 'ir' | 'revelar' | 'reiniciar' | 'sonido' | 'pantallaCompleta'
+export type Accion = 'iniciar' | 'parar' | 'ir' | 'revelar' | 'reiniciar' | 'sonido' | 'pantallaCompleta' | 'elegir'
 export interface Comando {
   id: string
   accion: Accion
   pantalla?: Pantalla
+  /** Con «elegir»: id del ganador que salió de la tómbola física (null = quitar la elección). */
+  participante?: string | null
 }
 
 /** Etapa de la tómbola en la pantalla. */
@@ -31,6 +33,10 @@ export interface EstadoPantalla {
   /** Entre que para la tómbola y cambia de pantalla no se puede volver a girar. */
   transicion: boolean
   participantes: number
+  /** En la ronda del premio: quiénes pueden ganar, para elegir en el control. */
+  disponibles: { id: string; nombre: string }[]
+  /** Ganador elegido en el control (tómbola física); la pantalla cae en ese nombre al parar. */
+  elegido: { id: string; nombre: string } | null
   sonido: boolean
   enviado: number
 }

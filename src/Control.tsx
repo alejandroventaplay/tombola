@@ -30,6 +30,9 @@ const NOMBRE_PANTALLA: Record<Pantalla, string> = {
   ganador: 'Ganador',
 }
 
+/** Para buscar sin importar mayúsculas ni tildes. */
+const normalizar = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+
 const vibrar = (ms = 30) => {
   try {
     navigator.vibrate?.(ms)
@@ -44,6 +47,7 @@ export default function Control() {
   const [ahora, setAhora] = useState(() => Date.now())
   const [confirmarReinicio, setConfirmarReinicio] = useState(false)
   const [enviado, setEnviado] = useState<string | null>(null)
+  const [busca, setBusca] = useState('')
 
   useEffect(() => {
     document.title = 'Control · Tómbola'
@@ -140,9 +144,14 @@ export default function Control() {
                 void enviarComando('ir', { pantalla: 'ganador' })
               },
             }
+    } else if (e.ronda === 'ganador' && !e.elegido) {
+      principal = { texto: 'Elige al ganador', sub: 'Busca arriba el nombre que salió de la tómbola física', color: '#2B4A36', fg: '#FFFFFF', accion: null }
+    } else if (e.ronda === 'ganador' && e.elegido) {
+      principal = { ...iniciar('Iniciar · el premio'), sub: `Caerá en ${e.elegido.nombre}` }
     } else {
-      principal = iniciar(n === 0 ? 'Iniciar' : e.ronda === 'ganador' ? 'Iniciar · el premio' : 'Iniciar de nuevo')
+      principal = iniciar(n === 0 ? 'Iniciar' : 'Iniciar de nuevo')
     }
+    if (e.ronda === 'ganador' && e.elegido && (e.etapa === 'acelerando' || e.etapa === 'girando')) principal = { ...principal, sub: `Caerá en ${e.elegido.nombre} · para cuando quieras` }
     if (e.participantes === 0 && e.ronda !== 'terminado') principal = { ...principal, texto: 'Sin participantes', sub: 'No hay nadie en la tómbola', color: '#2B4A36', fg: C.gris, accion: null }
   }
   const bloqueado = !principal.accion || (!!enviado && principal.texto !== 'Parar')
@@ -214,6 +223,60 @@ export default function Control() {
           </div>
         </section>
 
+        {/* Ronda del premio: el ganador sale de la tómbola física y se elige aquí; la pantalla gira igual y cae en ese nombre. */}
+        {e && conectado && e.ronda === 'ganador' && !e.transicion && e.etapa !== 'frenando' && (
+          <section style={{ background: C.crema, color: C.tinta, borderRadius: 20, padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <span style={{ fontSize: 13, fontWeight: 800, color: '#B32C06' }}>✈ GANADOR DE LA TÓMBOLA FÍSICA</span>
+            {e.elegido ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <span style={{ ...display, flex: 1, fontSize: 30, lineHeight: 1 }}>{e.elegido.nombre}</span>
+                <button
+                  type="button"
+                  style={{ border: 0, borderRadius: 12, padding: '10px 14px', background: '#EDE6CC', color: C.tinta, fontWeight: 800, fontSize: 14, cursor: 'pointer' }}
+                  onClick={() => {
+                    vibrar()
+                    setBusca('')
+                    void enviarComando('elegir', { participante: null })
+                  }}
+                >
+                  Cambiar
+                </button>
+              </div>
+            ) : (
+              <>
+                <input
+                  value={busca}
+                  onChange={(ev) => setBusca(ev.target.value)}
+                  placeholder="Escribe nombre o apellido…"
+                  autoComplete="off"
+                  style={{ width: '100%', fontSize: 18, fontWeight: 600, padding: '12px 14px', borderRadius: 12, border: '2px solid #D3CBB0', background: '#FFFFFF', color: C.tinta, fontFamily: 'var(--sans)', userSelect: 'text', WebkitUserSelect: 'text' }}
+                />
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 260, overflowY: 'auto' }}>
+                  {(() => {
+                    const q = normalizar(busca)
+                    const lista = q ? e.disponibles.filter((d) => normalizar(d.nombre).includes(q)) : []
+                    if (!q) return <span style={{ fontSize: 14, color: '#5D6670' }}>{e.disponibles.length} pueden ganar. Escribe para buscar.</span>
+                    if (lista.length === 0) return <span style={{ fontSize: 14, color: '#5D6670' }}>No hay nadie con «{busca}» (los que se fueron al agua no aparecen).</span>
+                    return lista.slice(0, 30).map((d) => (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() => {
+                          vibrar(40)
+                          void enviarComando('elegir', { participante: d.id })
+                        }}
+                        style={{ textAlign: 'left', border: 0, borderRadius: 12, padding: '12px 14px', background: '#FBF7E8', boxShadow: 'inset 0 0 0 2px #EDE6CC', color: C.tinta, fontSize: 18, fontWeight: 800, cursor: 'pointer', fontFamily: 'var(--sans)' }}
+                      >
+                        {d.nombre}
+                      </button>
+                    ))
+                  })()}
+                </div>
+              </>
+            )}
+          </section>
+        )}
+
         {/* Botón grande */}
         <button
           type="button"
@@ -221,7 +284,7 @@ export default function Control() {
           onClick={() => principal.accion?.()}
           style={{
             flex: 1,
-            minHeight: 260,
+            minHeight: e?.ronda === 'ganador' && !e.elegido ? 150 : 260,
             borderRadius: 32,
             border: 0,
             background: principal.color,
