@@ -128,7 +128,7 @@ export function Sorteo(props: {
           className={win || agua ? 'golpe' : ''}
           style={{
             ...display,
-            fontSize: nombre.length > 16 ? 140 : 168,
+            fontSize: Math.min(168, Math.floor(1300 / (Math.max(1, nombre.length) * 0.48))),
             lineHeight: 1,
             whiteSpace: 'nowrap',
             color: win || agua ? '#FFFFFF' : '#1E2A36',

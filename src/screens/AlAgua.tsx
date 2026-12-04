@@ -37,7 +37,7 @@ export function AlAgua({ nombre, fuera }: { nombre: string; fuera: string[] }) {
       </div>
 
       <div className="dive" style={{ position: 'absolute', left: '50%', top: 560, width: 1100, height: 230, borderRadius: 30, background: '#FFFDF4', boxShadow: '0 0 0 7px #FFFFFF, 0 30px 60px -20px rgba(0,0,0,.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1 }}>
-        <span style={{ fontFamily: 'var(--display)', fontSize: nombre.length > 17 ? 110 : 130, lineHeight: 1, textTransform: 'uppercase', color: '#1E2A36', whiteSpace: 'nowrap' }}>{nombre}</span>
+        <span style={{ fontFamily: 'var(--display)', fontSize: Math.min(130, Math.floor(1000 / (Math.max(1, nombre.length) * 0.48))), lineHeight: 1, textTransform: 'uppercase', color: '#1E2A36', whiteSpace: 'nowrap' }}>{nombre}</span>
       </div>
 
       <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 300, background: 'linear-gradient(180deg, #1AA3E8 0%, #0E8FD3 30%, #0A5F96 100%)', zIndex: 2 }}>

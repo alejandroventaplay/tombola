@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { EVENTO } from '../config'
+import { PARTICIPANTES_FIJOS, type Empresa } from '../participantesFijos'
 
 export type Estado = 'respondiendo' | 'calificado' | 'no_califica'
 export interface Participante {
@@ -11,6 +13,7 @@ export interface Participante {
   creado: string
   actualizado: string
   calificadoEn: string | null
+  empresa?: Empresa
 }
 
 export interface Evento {
@@ -82,7 +85,37 @@ function upsertLocal(body: Entrada) {
 }
 const listaLocal = () => Object.values(leerLocal()).sort((a, b) => b.actualizado.localeCompare(a.actualizado))
 
+/*
+ * Modo lista (4-dic): la lista es fija y todos están en la tómbola. «Ocultar» (alguien que no vino) se guarda en este navegador.
+ */
+export const modoLista = EVENTO.modo === 'lista'
+const OCULTOS_KEY = 'tombola.lista.ocultos.v1'
+function leerOcultos(): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(OCULTOS_KEY) ?? '[]') as string[])
+  } catch {
+    return new Set()
+  }
+}
+const FIJO_ISO = '2026-12-04T12:00:00.000Z'
+function listaFija(): Participante[] {
+  const ocultos = leerOcultos()
+  return PARTICIPANTES_FIJOS.map((p, i) => ({
+    id: 'f' + i,
+    nombre: `${p.nombre} ${p.apellido}`,
+    estado: 'calificado' as const,
+    pregunta: null,
+    total: null,
+    oculto: ocultos.has('f' + i),
+    creado: FIJO_ISO,
+    actualizado: FIJO_ISO,
+    calificadoEn: FIJO_ISO,
+    empresa: p.empresa,
+  }))
+}
+
 async function leer(): Promise<Participante[]> {
+  if (modoLista) return listaFija()
   if (local) return listaLocal()
   const r = await fetch('/api/participantes', { cache: 'no-store' })
   if (r.status === 404) {
@@ -149,6 +182,17 @@ export async function enviar(body: Entrada) {
 }
 
 export async function ocultar(id: string, oculto: boolean) {
+  if (modoLista) {
+    const o = leerOcultos()
+    if (oculto) o.add(id)
+    else o.delete(id)
+    try {
+      localStorage.setItem(OCULTOS_KEY, JSON.stringify([...o]))
+    } catch {
+      /* sin almacenamiento */
+    }
+    return
+  }
   if (local) {
     const db = leerLocal()
     if (db[id]) db[id].oculto = oculto
@@ -159,6 +203,7 @@ export async function ocultar(id: string, oculto: boolean) {
 }
 
 export async function borrarTodo() {
+  if (modoLista) return
   if (local) return guardarLocal({})
   await fetch('/api/participantes?confirmar=BORRAR', { method: 'DELETE' })
 }

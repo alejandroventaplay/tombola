@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { modoLista } from '../services/participantes'
 
 /**
  * Pestañas pegadas al borde para avanzar o retroceder el show con un clic (pensadas para la demo y para quien no usa atajos).
@@ -67,7 +68,7 @@ export function Confirmar({ onSi, onNo }: { onSi: () => void; onNo: () => void }
         <div style={{ height: 18, background: 'repeating-linear-gradient(90deg, #3A4654 0 64px, #E8D98A 64px 96px)' }} />
         <div style={{ padding: '48px 56px 52px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
           <h2 id="conf-titulo" style={{ margin: 0, fontFamily: 'var(--display)', fontWeight: 400, fontSize: 76, lineHeight: 1, textTransform: 'uppercase' }}>¿Empezar de nuevo?</h2>
-          <p style={{ margin: 0, fontSize: 26, color: '#4A5560' }}>El sorteo vuelve a cero y regresa a la pantalla del QR. Los participantes se mantienen.</p>
+          <p style={{ margin: 0, fontSize: 26, color: '#4A5560' }}>{modoLista ? 'El sorteo vuelve a cero y regresa a la lista de participantes.' : 'El sorteo vuelve a cero y regresa a la pantalla del QR. Los participantes se mantienen.'}</p>
           <div style={{ display: 'flex', gap: 18, marginTop: 14 }}>
             <button type="button" onClick={onNo} style={{ minWidth: 220, minHeight: 72, borderRadius: 18, border: '3px solid #1E2A36', background: 'transparent', color: '#1E2A36', fontSize: 26, fontWeight: 800 }}>
               No, seguir aquí

@@ -1,5 +1,5 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
-import type { Participante } from '../services/participantes'
+import { modoLista, type Participante } from '../services/participantes'
 
 export type Pantalla = 'inscripcion' | 'envivo' | 'sorteo' | 'agua' | 'ganador'
 
@@ -75,13 +75,21 @@ export function Operador(props: {
         </button>
       </div>
       <div style={{ fontSize: 15, color: '#C9D6C6', lineHeight: 1.5 }}>
-        <span style={{ color: props.online ? '#C5CF3B' : '#FF8A66', fontWeight: 800 }}>{props.local ? '● Modo demo (sin servidor, datos en este navegador)' : props.online ? '● Conectado' : '● Sin conexión con el servidor'}</span> · {lista.length} participantes · {cal} en la tómbola
-        <br />
-        CRM → <code style={{ color: '#FFFFFF' }}>POST {endpoint}</code>
+        {modoLista ? (
+          <span>
+            <span style={{ color: '#C5CF3B', fontWeight: 800 }}>● Lista fija</span> · {lista.length} participantes · {cal} en la tómbola
+          </span>
+        ) : (
+          <>
+            <span style={{ color: props.online ? '#C5CF3B' : '#FF8A66', fontWeight: 800 }}>{props.local ? '● Modo demo (sin servidor, datos en este navegador)' : props.online ? '● Conectado' : '● Sin conexión con el servidor'}</span> · {lista.length} participantes · {cal} en la tómbola
+            <br />
+            CRM → <code style={{ color: '#FFFFFF' }}>POST {endpoint}</code>
+          </>
+        )}
       </div>
       <Seccion titulo="Pantalla">
-        <button type="button" style={btn(pantalla === 'inscripcion')} onClick={() => ir('inscripcion')}>1 · Inscripción</button>
-        <button type="button" style={btn(pantalla === 'envivo')} onClick={() => ir('envivo')}>2 · En vivo</button>
+        {!modoLista && <button type="button" style={btn(pantalla === 'inscripcion')} onClick={() => ir('inscripcion')}>1 · Inscripción</button>}
+        <button type="button" style={btn(pantalla === 'envivo')} onClick={() => ir('envivo')}>{modoLista ? '1 · Participantes' : '2 · En vivo'}</button>
         <button type="button" style={btn(pantalla === 'sorteo' || pantalla === 'agua')} onClick={() => ir('sorteo')}>3 · Sorteo</button>
         <button type="button" style={btn(pantalla === 'ganador')} onClick={() => ir('ganador')}>4 · Ganador</button>
       </Seccion>
@@ -91,19 +99,19 @@ export function Operador(props: {
         <Confirmar label="Reiniciar sorteo" onConfirm={props.reiniciar} />
       </Seccion>
       <Seccion titulo="Ensayo y ajustes">
-        <button type="button" style={btn(props.demo)} onClick={props.toggleDemo}>{props.demo ? 'Simulación activa (D)' : 'Simular participantes (D)'}</button>
+        {!modoLista && <button type="button" style={btn(props.demo)} onClick={props.toggleDemo}>{props.demo ? 'Simulación activa (D)' : 'Simular participantes (D)'}</button>}
         <button type="button" style={btn(props.sonido)} onClick={props.toggleSonido}>{props.sonido ? 'Sonido activo (M)' : 'Sonido apagado (M)'}</button>
         <button type="button" style={btn()} onClick={() => void document.documentElement.requestFullscreen?.().catch(() => {})}>Pantalla completa (F)</button>
-        <Confirmar label="Borrar participantes" onConfirm={props.borrar} />
+        {!modoLista && <Confirmar label="Borrar participantes" onConfirm={props.borrar} />}
       </Seccion>
       <section style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <h3 style={{ margin: 0, fontSize: 14, fontWeight: 800, color: '#C5CF3B' }}>Moderación · ocultar un nombre de la pantalla y del sorteo</h3>
+        <h3 style={{ margin: 0, fontSize: 14, fontWeight: 800, color: '#C5CF3B' }}>{modoLista ? '¿Alguien no vino? Ocúltalo de la pantalla y del sorteo' : 'Moderación · ocultar un nombre de la pantalla y del sorteo'}</h3>
         <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 4, paddingRight: 6 }}>
           {lista.length === 0 && <span style={{ color: '#9FB5A6' }}>Sin participantes todavía.</span>}
           {lista.map((p) => (
             <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 16, padding: '4px 0', borderBottom: '1px solid rgba(255,255,255,.08)', opacity: p.oculto ? 0.5 : 1 }}>
               <span style={{ flex: 1, textDecoration: p.oculto ? 'line-through' : 'none' }}>{p.nombre}</span>
-              <span style={{ fontSize: 13, color: p.estado === 'calificado' ? '#C5CF3B' : '#9FB5A6' }}>{p.estado === 'calificado' ? 'en la tómbola' : p.estado === 'respondiendo' ? `respondiendo ${p.pregunta ?? ''}` : 'no califica'}</span>
+              <span style={{ fontSize: 13, color: p.estado === 'calificado' ? '#C5CF3B' : '#9FB5A6' }}>{modoLista ? (p.empresa === 'Repex' ? 'Reparación Express' : 'Auxilia') : p.estado === 'calificado' ? 'en la tómbola' : p.estado === 'respondiendo' ? `respondiendo ${p.pregunta ?? ''}` : 'no califica'}</span>
               <button type="button" style={{ ...btn(), minHeight: 32, fontSize: 13 }} onClick={() => props.ocultar(p.id, !p.oculto)}>
                 {p.oculto ? 'Mostrar' : 'Ocultar'}
               </button>
@@ -111,7 +119,7 @@ export function Operador(props: {
           ))}
         </div>
       </section>
-      <div style={{ fontSize: 13, color: '#9FB5A6' }}>Atajos: → avanzar · ← volver · 1 2 3 4 pantallas · Espacio girar · V repetir revelación · D simular · M sonido · F pantalla completa · O este panel</div>
+      <div style={{ fontSize: 13, color: '#9FB5A6' }}>Atajos: → avanzar · ← volver · 1 2 3 4 pantallas · Espacio girar · V repetir revelación{modoLista ? '' : ' · D simular'} · M sonido · F pantalla completa · O este panel</div>
     </div>
   )
 }

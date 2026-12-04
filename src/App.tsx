@@ -5,15 +5,18 @@ import { Operador, type Pantalla } from './components/Operador'
 import { SelloVentaPlay } from './components/SelloVentaPlay'
 import { aplicar, disponibles, emptyDraw, ronda, type DrawState } from './game/draw'
 import { startDemo } from './services/demo'
-import { borrarTodo, ocultar, useParticipantes } from './services/participantes'
+import { borrarTodo, modoLista, ocultar, useParticipantes } from './services/participantes'
 import * as sfx from './services/sound'
 import { AlAgua } from './screens/AlAgua'
 import { EnVivo } from './screens/EnVivo'
 import { Ganador } from './screens/Ganador'
 import { Inscripcion } from './screens/Inscripcion'
+import { Participantes } from './screens/Participantes'
 import { Sorteo } from './screens/Sorteo'
 
-const DRAW_KEY = 'tombola.sorteo.v1'
+const DRAW_KEY = modoLista ? 'tombola.sorteo.lista.v1' : 'tombola.sorteo.v1'
+/** Primera pantalla del show: en modo lista no hay inscripción (QR), parte en los participantes. */
+const INICIO: Pantalla = modoLista ? 'envivo' : 'inscripcion'
 const leerSorteo = (): DrawState => {
   try {
     return { ...emptyDraw(), ...JSON.parse(localStorage.getItem(DRAW_KEY) ?? '{}') }
@@ -44,7 +47,10 @@ function Stage({ children }: { children: ReactNode }) {
 
 export default function App() {
   const { lista, online, eventos, local } = useParticipantes()
-  const [pantalla, setPantalla] = useState<Pantalla>(() => (new URLSearchParams(location.search).get('pantalla') as Pantalla) || 'inscripcion')
+  const [pantalla, setPantalla] = useState<Pantalla>(() => {
+    const q = new URLSearchParams(location.search).get('pantalla') as Pantalla | null
+    return q && !(modoLista && q === 'inscripcion') ? q : INICIO
+  })
   const [sorteo, setSorteo] = useState<DrawState>(leerSorteo)
   const [girar, setGirar] = useState(0)
   const [revelar, setRevelar] = useState(0)
@@ -114,7 +120,7 @@ export default function App() {
    * Demo: en «En vivo» sin nadie todavía, → primero hace llegar a los participantes (simulador) y recién después va al sorteo.
    * Solo sin servidor (sitio publicado de demo) o en el notebook (npm run dev): con el CRM real nunca se inventa gente.
    */
-  const llegada = pantalla === 'envivo' && !demo && visibles.length === 0 && (local || import.meta.env.DEV)
+  const llegada = !modoLista && pantalla === 'envivo' && !demo && visibles.length === 0 && (local || import.meta.env.DEV)
 
   /** Paso siguiente del show (lo usan la flecha, → y el control de presentaciones). */
   const r = ronda(sorteo, EVENTO.agua)
@@ -145,7 +151,7 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pantalla, sorteo, ir, llegada])
   const retroceder = useCallback(() => {
-    if (pantalla === 'envivo') ir('inscripcion')
+    if (pantalla === 'envivo' && !modoLista) ir('inscripcion')
     else if (pantalla === 'sorteo' || pantalla === 'agua') ir('envivo')
     else if (pantalla === 'ganador') ir('sorteo')
   }, [pantalla, ir])
@@ -154,7 +160,7 @@ export default function App() {
     if (pendiente.current) clearTimeout(pendiente.current)
     setConfirmar(false)
     setSorteo(emptyDraw())
-    setPantalla('inscripcion')
+    setPantalla(INICIO)
   }, [])
 
   const reiniciar = useCallback(() => {
@@ -174,7 +180,7 @@ export default function App() {
         else if (k === 'escape' || k === 'arrowleft' || k === 'pageup' || k === 'n') setConfirmar(false)
         return
       }
-      if (k === '1') ir('inscripcion')
+      if (k === '1') ir(INICIO)
       else if (k === '2') ir('envivo')
       else if (k === '3') ir('sorteo')
       else if (k === '4' && sorteo.winner) ir('ganador')
@@ -191,7 +197,7 @@ export default function App() {
         setPantalla('ganador')
         setRevelar((r) => r + 1)
       } else if (k === 'o') setPanel((p) => !p)
-      else if (k === 'd') setDemo((d) => !d)
+      else if (k === 'd' && !modoLista) setDemo((d) => !d)
       else if (k === 'm') setSonido((s) => !s)
       else if (k === 'f') void document.documentElement.requestFullscreen?.().catch(() => {})
       else if (k === 'escape') setPanel(false)
@@ -204,8 +210,8 @@ export default function App() {
 
   return (
     <Stage>
-      {pantalla === 'inscripcion' && <Inscripcion participando={visibles.length} />}
-      {pantalla === 'envivo' && <EnVivo lista={lista} eventos={eventos} />}
+      {pantalla === 'inscripcion' && !modoLista && <Inscripcion participando={visibles.length} />}
+      {pantalla === 'envivo' && (modoLista ? <Participantes lista={lista} /> : <EnVivo lista={lista} eventos={eventos} />)}
       {pantalla === 'sorteo' && (
         <Sorteo
           pool={pool}
@@ -220,7 +226,7 @@ export default function App() {
       {pantalla === 'agua' && lista.length > 0 && <AlAgua key={sorteo.out.length} nombre={fuera[fuera.length - 1] ?? ''} fuera={fuera} />}
       {pantalla === 'ganador' && sorteo.winner && nombreDe(sorteo.winner) && <Ganador key={revelar} ganador={nombreDe(sorteo.winner)} suplentes={sorteo.suplentes.map(nombreDe)} sorteados={calificados.length} />}
       {confirmar && <Confirmar onSi={empezarDeNuevo} onNo={() => setConfirmar(false)} />}
-      {!panel && !confirmar && <Flechas siempre={demo} siguiente={siguiente} onSiguiente={avanzar} onAnterior={retroceder} puedeVolver={pantalla !== 'inscripcion'} />}
+      {!panel && !confirmar && <Flechas siempre={demo} siguiente={siguiente} onSiguiente={avanzar} onAnterior={retroceder} puedeVolver={pantalla !== INICIO} />}
       <SelloVentaPlay />
       {panel && (
         <Operador
