@@ -6,6 +6,12 @@
  *   GET    /api/participantes            lista pública (sin celulares)
  *   POST   /api/participantes/ocultar    { id, oculto }
  *   DELETE /api/participantes?confirmar=BORRAR
+ *
+ * Control remoto (/control, p. ej. desde el celular en la misma wifi), en memoria:
+ *   POST   /api/control/comandos          { id, accion, pantalla? }   (lo manda el control)
+ *   GET    /api/control/comandos?desde=N  comandos nuevos              (lo lee la pantalla)
+ *   POST   /api/control/estado            estado de la pantalla
+ *   GET    /api/control/estado            último estado               (lo lee el control)
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -68,8 +74,43 @@ export function apiPlugin(opts: { token?: string; file?: string } = {}): Plugin 
     return !!o && !!host && o.includes(host)
   }
 
+  let seq = 0
+  let comandos: { seq: number; [k: string]: unknown }[] = []
+  let estado: unknown = null
+
+  const control: Connect.NextHandleFunction = async (req, res, next) => {
+    const url = new URL(req.url ?? '/', 'http://local')
+    if (!url.pathname.startsWith('/api/control')) return next()
+    try {
+      if (req.method === 'OPTIONS') return send(res, 204, {})
+      if (url.pathname === '/api/control/comandos' && req.method === 'GET') {
+        const desde = Number(url.searchParams.get('desde') ?? seq)
+        return send(res, 200, { seq, comandos: comandos.filter((c) => c.seq > desde) })
+      }
+      if (url.pathname === '/api/control/comandos' && req.method === 'POST') {
+        if (!authorized(req) && !sameOrigin(req)) return send(res, 401, { ok: false, error: 'token inválido' })
+        const b = (await readBody(req)) as Record<string, unknown>
+        if (typeof b.id !== 'string' || typeof b.accion !== 'string') throw new InputError('falta id o accion')
+        comandos = [...comandos, { ...b, seq: ++seq }].slice(-50)
+        return send(res, 200, { ok: true, seq })
+      }
+      if (url.pathname === '/api/control/estado' && req.method === 'GET') return send(res, 200, { estado })
+      if (url.pathname === '/api/control/estado' && req.method === 'POST') {
+        if (!authorized(req) && !sameOrigin(req)) return send(res, 401, { ok: false, error: 'token inválido' })
+        estado = await readBody(req)
+        return send(res, 200, { ok: true })
+      }
+      return send(res, 405, { ok: false, error: 'método no permitido' })
+    } catch (e) {
+      if (e instanceof InputError) return send(res, 400, { ok: false, error: e.message })
+      console.error('[control]', e)
+      return send(res, 500, { ok: false, error: 'error interno' })
+    }
+  }
+
   const handler: Connect.NextHandleFunction = async (req, res, next) => {
     const url = new URL(req.url ?? '/', 'http://local')
+    if (url.pathname.startsWith('/api/control')) return control(req, res, next)
     if (!url.pathname.startsWith('/api/participantes')) return next()
     try {
       if (req.method === 'OPTIONS') return send(res, 204, {})

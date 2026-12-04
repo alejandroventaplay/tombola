@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { EVENTO } from '../config'
 import { Ampolletas, Confeti, Gota, Header, display } from '../components/ui'
 import { pick, schedule } from '../game/draw'
+import type { Etapa } from '../services/control'
 import * as sfx from '../services/sound'
 
 export interface Candidato {
@@ -11,9 +12,17 @@ export interface Candidato {
 
 type Fase = 'idle' | 'spin' | 'agua' | 'win'
 
+/* Misma curva del diseño, partida en tres: arranque, a tope (lo que dure, hasta que el control diga «parar») y frenado. */
+const CURVA = schedule()
+const N = CURVA.length
+const ARRANQUE = CURVA.filter((_, k) => k / (N - 1) < 0.15)
+const TOPE = 45
+const FRENADO = CURVA.filter((_, k) => k / (N - 1) >= 0.45)
+
 /**
- * 3 · Sorteo: atardecer, luces, pista de ajedrez y la tarjeta gigante. Al girar, el nombre acelera borroso y estirado,
- * va a tope y frena en ~9 s (curva del diseño). Al parar avisa el resultado a la App, que decide si se va al agua o gana.
+ * 3 · Sorteo: atardecer, luces, pista de ajedrez y la tarjeta gigante. «Iniciar» acelera el nombre (borroso y estirado)
+ * y lo deja a tope todo lo que haga falta; «Parar» frena con la curva del diseño. Al detenerse avisa el resultado a la App,
+ * que decide si se va al agua o gana.
  */
 export function Sorteo(props: {
   pool: Candidato[]
@@ -21,11 +30,14 @@ export function Sorteo(props: {
   aguaHechos: number
   ganador: string | null
   calificados: number
-  /** Cambia cada vez que el operador pide girar. */
-  girar: number
+  /** Cambia cada vez que el operador pide iniciar el giro. */
+  iniciar: number
+  /** Cambia cada vez que el operador pide parar (empieza a frenar). */
+  parar: number
   onResultado: (id: string) => void
+  onEtapa?: (e: Etapa) => void
 }) {
-  const { pool, nube, aguaHechos, ganador, calificados, girar, onResultado } = props
+  const { pool, nube, aguaHechos, ganador, calificados, iniciar, parar, onResultado, onEtapa } = props
   const [fase, setFase] = useState<Fase>(ganador ? 'win' : 'idle')
   const [nombre, setNombre] = useState<string>(ganador ?? '¿Quién viaja?')
   const [delay, setDelay] = useState(999)
@@ -33,44 +45,93 @@ export function Sorteo(props: {
   const last = useRef<string | null>(null)
   const poolRef = useRef(pool)
   poolRef.current = pool
-  const handled = useRef(girar)
+  const handledIni = useRef(iniciar)
+  const handledPar = useRef(parar)
+  const tramo = useRef<'nada' | 'arranque' | 'tope' | 'frenado'>('nada')
+  const paso = useRef(0)
+  const etapaRef = useRef(onEtapa)
+  etapaRef.current = onEtapa
+  const aguaRef = useRef(aguaHechos)
+  aguaRef.current = aguaHechos
+  const resultadoRef = useRef(onResultado)
+  resultadoRef.current = onResultado
+  const avisar = (e: Etapa) => etapaRef.current?.(e)
 
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current)
+    tramo.current = 'nada'
     sfx.stopRoll()
+    etapaRef.current?.('quieta')
   }, [])
 
-  useEffect(() => {
-    if (!girar || girar === handled.current) return
-    handled.current = girar
-    if (fase === 'spin' || ganador || poolRef.current.length === 0) return
-    const steps = schedule()
-    sfx.startRoll()
-    const run = (k: number) => {
-      const p = poolRef.current
-      if (k >= steps.length) {
+  const correr = () => {
+    const p = poolRef.current
+    if (p.length === 0) {
+      tramo.current = 'nada'
+      sfx.stopRoll()
+      setFase('idle')
+      avisar('quieta')
+      return
+    }
+    let d: number
+    if (tramo.current === 'arranque') {
+      d = ARRANQUE[paso.current++] ?? TOPE
+      if (paso.current >= ARRANQUE.length) {
+        tramo.current = 'tope'
+        avisar('girando')
+      }
+    } else if (tramo.current === 'tope') d = TOPE
+    else if (tramo.current === 'frenado') {
+      if (paso.current >= FRENADO.length) {
+        tramo.current = 'nada'
         sfx.stopRoll()
         sfx.thump()
         setDelay(999)
         const elegido = p.find((c) => c.id === last.current) ?? pick(p)
         setNombre(elegido.nombre)
-        setFase(aguaHechos < EVENTO.agua ? 'agua' : 'win')
-        onResultado(elegido.id)
+        setFase(aguaRef.current < EVENTO.agua ? 'agua' : 'win')
+        avisar('resultado')
+        resultadoRef.current(elegido.id)
         return
       }
-      let c = pick(p)
-      if (p.length > 1) while (c.id === last.current) c = pick(p)
-      last.current = c.id
-      setNombre(c.nombre)
-      setDelay(steps[k])
-      setFase('spin')
-      sfx.tick()
-      sfx.rollLevel(steps[k] < 80 ? 1 : steps[k] < 220 ? 0.6 : 0.25)
-      timer.current = setTimeout(() => run(k + 1), steps[k])
-    }
-    run(0)
+      d = FRENADO[paso.current++]
+    } else return
+    let c = pick(p)
+    if (p.length > 1) while (c.id === last.current) c = pick(p)
+    last.current = c.id
+    setNombre(c.nombre)
+    setDelay(d)
+    setFase('spin')
+    sfx.tick()
+    sfx.rollLevel(d < 80 ? 1 : d < 220 ? 0.6 : 0.25)
+    timer.current = setTimeout(correr, d)
+  }
+
+  // Iniciar: arranca y queda girando a tope hasta que llegue «parar».
+  useEffect(() => {
+    if (!iniciar || iniciar === handledIni.current) return
+    handledIni.current = iniciar
+    handledPar.current = parar
+    if (tramo.current !== 'nada' || ganador || poolRef.current.length === 0) return
+    tramo.current = 'arranque'
+    paso.current = 0
+    sfx.startRoll()
+    avisar('acelerando')
+    correr()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [girar])
+  }, [iniciar])
+
+  // Parar: desde el arranque o a tope, empieza el frenado (~7 s) y al final sale el nombre.
+  useEffect(() => {
+    if (!parar || parar === handledPar.current) return
+    handledPar.current = parar
+    if (tramo.current !== 'arranque' && tramo.current !== 'tope') return
+    tramo.current = 'frenado'
+    // Si todavía venía acelerando, el frenado parte desde una velocidad parecida (sin saltos).
+    paso.current = 0
+    avisar('frenando')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [parar])
 
   // Si el sorteo ya tiene ganador (p. ej. al volver a esta pantalla), se muestra fijo en naranjo.
   useEffect(() => {

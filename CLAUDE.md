@@ -79,6 +79,18 @@ aparece en ese modo o con `npm run dev`; con el CRM real nunca se inventa gente.
 - Al agua: el nombre cae, salpica, se hunde en el mar y desaparece (3,2 s) con burbujas; la nube del sorteo ya no los muestra.
 - Ganador: paisaje de Río (sol, Pan de Azúcar, palmeras, mar) transparente dentro del pase; «¡Gracias a todos por participar!» grande + «¡A disfrutar de la fiesta!».
 
+## Día de campo 4-dic: modo lista + control remoto
+
+- `EVENTO.modo = 'lista'` (`src/config.ts`): 135 participantes fijos de `src/participantesFijos.ts` (Auxilia / Repex), sin QR ni CRM.
+  Arranca en «Participantes»; **2 al agua y el 3.º gana** (`agua: 2`). La versión QR + WhatsApp quedó en la rama `qr-whatsapp`.
+- Giro manual: **Iniciar** acelera y queda a tope sin límite; **Parar** frena con la curva del diseño y sale el nombre.
+  Espacio / → hacen lo mismo (inicia o para según el momento).
+- **`/control`** (`src/Control.tsx`): control remoto para el celular. Un botón grande: INICIAR → PARAR → ¡al agua! → INICIAR DE NUEVO
+  → … → INICIAR · EL PREMIO → PARAR → ver destino / repetir revelación. Más: ir a pantalla, sonido, reiniciar (doble toque).
+- Canal (`src/services/control.ts`): BroadcastChannel (mismo navegador) + `/api/control` en memoria del servidor de Vite
+  (otro equipo en la misma wifi: `http://IP-del-notebook:5240/control`). En Vercel no hay `/api/control`: ahí el control
+  solo funciona en el mismo navegador. La pantalla es dueña del sorteo; el control manda comandos y muestra el estado.
+
 ## Reglas de trabajo con Alejandro (dueño)
 
 - Español, conciso y directo. Ejecuta tú los comandos; no le pidas correr cosas.

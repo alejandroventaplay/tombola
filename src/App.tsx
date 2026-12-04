@@ -6,6 +6,7 @@ import { SelloVentaPlay } from './components/SelloVentaPlay'
 import { aplicar, disponibles, emptyDraw, ronda, type DrawState } from './game/draw'
 import { startDemo } from './services/demo'
 import { borrarTodo, modoLista, ocultar, useParticipantes } from './services/participantes'
+import { escucharComandos, publicarEstado, type Comando, type Etapa } from './services/control'
 import * as sfx from './services/sound'
 import { AlAgua } from './screens/AlAgua'
 import { EnVivo } from './screens/EnVivo'
@@ -52,7 +53,10 @@ export default function App() {
     return q && !(modoLista && q === 'inscripcion') ? q : INICIO
   })
   const [sorteo, setSorteo] = useState<DrawState>(leerSorteo)
-  const [girar, setGirar] = useState(0)
+  const [iniciar, setIniciar] = useState(0)
+  const [parar, setParar] = useState(0)
+  const [etapa, setEtapa] = useState<Etapa>('quieta')
+  const [transicion, setTransicion] = useState(false)
   const [revelar, setRevelar] = useState(0)
   const [panel, setPanel] = useState(false)
   const [confirmar, setConfirmar] = useState(false)
@@ -98,23 +102,41 @@ export default function App() {
     const r = ronda(s, EVENTO.agua)
     setSorteo(aplicar(s, id, idsRef.current, EVENTO.agua, EVENTO.suplentes))
     if (pendiente.current) clearTimeout(pendiente.current)
+    setTransicion(true)
     pendiente.current = setTimeout(() => {
       pendiente.current = null
+      setTransicion(false)
       setPantalla(r === 'agua' ? 'agua' : 'ganador')
     }, r === 'agua' ? 1600 : 2800)
   }, [])
 
-  const accionGirar = useCallback(() => {
+  const girando = etapa === 'acelerando' || etapa === 'girando' || etapa === 'frenando'
+
+
+  /** Iniciar: acelera y queda girando a tope (si no está en el sorteo, primero va a esa pantalla). */
+  const accionIniciar = useCallback(() => {
     sfx.unlockAudio()
-    if (ronda(sorteo, EVENTO.agua) === 'terminado') return
+    if (ronda(sorteo, EVENTO.agua) === 'terminado' || girando) return
     // Recién paró y va camino a la piscina o al ganador: no se puede girar encima de esa transición.
     if (pendiente.current && pantalla === 'sorteo') return
     if (pantalla !== 'sorteo') {
       if (pendiente.current) clearTimeout(pendiente.current)
+      setTransicion(false)
       setPantalla('sorteo')
-      setTimeout(() => setGirar((g) => g + 1), 450)
-    } else setGirar((g) => g + 1)
-  }, [pantalla, sorteo])
+      setTimeout(() => setIniciar((g) => g + 1), 450)
+    } else setIniciar((g) => g + 1)
+  }, [pantalla, sorteo, girando])
+
+  /** Parar: frena y sale el nombre. */
+  const accionParar = useCallback(() => {
+    if (pantalla === 'sorteo' && (etapa === 'acelerando' || etapa === 'girando')) setParar((g) => g + 1)
+  }, [pantalla, etapa])
+
+  /** Espacio, → y el botón del panel: si está girando para; si no, inicia. */
+  const accionGirar = useCallback(() => {
+    if (etapa === 'acelerando' || etapa === 'girando') accionParar()
+    else accionIniciar()
+  }, [etapa, accionIniciar, accionParar])
 
   /*
    * Demo: en «En vivo» sin nadie todavía, → primero hace llegar a los participantes (simulador) y recién después va al sorteo.
@@ -134,9 +156,11 @@ export default function App() {
         : pantalla === 'sorteo'
           ? r === 'terminado'
             ? { corto: 'Destino', largo: 'Ver el destino' }
-            : { corto: 'Girar', largo: r === 'ganador' ? 'Girar por el premio' : 'Girar' }
+            : etapa === 'acelerando' || etapa === 'girando'
+              ? { corto: 'Parar', largo: 'Parar la tómbola' }
+              : { corto: 'Iniciar', largo: r === 'ganador' ? 'Iniciar por el premio' : 'Iniciar' }
           : pantalla === 'agua'
-            ? { corto: 'Sigue', largo: r === 'ganador' ? 'Girar por el premio' : 'Girar el siguiente' }
+            ? { corto: 'Iniciar', largo: r === 'ganador' ? 'Iniciar por el premio' : 'Iniciar el siguiente' }
             : pantalla === 'ganador'
               ? { corto: 'Otra vez', largo: 'Empezar de nuevo' }
               : null
@@ -159,14 +183,57 @@ export default function App() {
   const empezarDeNuevo = useCallback(() => {
     if (pendiente.current) clearTimeout(pendiente.current)
     setConfirmar(false)
+    setTransicion(false)
     setSorteo(emptyDraw())
     setPantalla(INICIO)
   }, [])
 
   const reiniciar = useCallback(() => {
     if (pendiente.current) clearTimeout(pendiente.current)
+    setTransicion(false)
     setSorteo(emptyDraw())
     setPantalla('sorteo')
+  }, [])
+
+  /* ---------- Control remoto (/control) ---------- */
+  const comandoRef = useRef<(c: Comando) => void>(() => {})
+  comandoRef.current = (c: Comando) => {
+    if (c.accion === 'iniciar') accionIniciar()
+    else if (c.accion === 'parar') accionParar()
+    else if (c.accion === 'ir' && c.pantalla) {
+      if (c.pantalla === 'ganador' && !sorteo.winner) return
+      if (c.pantalla === 'inscripcion' && modoLista) return
+      ir(c.pantalla)
+    } else if (c.accion === 'revelar' && sorteo.winner) {
+      setPantalla('ganador')
+      setRevelar((x) => x + 1)
+    } else if (c.accion === 'reiniciar') empezarDeNuevo()
+    else if (c.accion === 'sonido') setSonido((x) => !x)
+    else if (c.accion === 'pantallaCompleta') void document.documentElement.requestFullscreen?.().catch(() => {})
+  }
+  useEffect(() => escucharComandos((c) => comandoRef.current(c)), [])
+
+  const nombresFuera = sorteo.out.map(nombreDe)
+  const ganadorNombre = sorteo.winner ? nombreDe(sorteo.winner) || null : null
+  const estadoPantalla = {
+    pantalla,
+    etapa,
+    ronda: r,
+    agua: EVENTO.agua,
+    fuera: nombresFuera,
+    ganador: ganadorNombre,
+    suplentes: sorteo.suplentes.map(nombreDe),
+    ultimo: transicion ? (ganadorNombre ?? nombresFuera[nombresFuera.length - 1] ?? null) : null,
+    transicion,
+    participantes: calificados.length,
+    sonido,
+  }
+  const estadoRef = useRef(estadoPantalla)
+  estadoRef.current = estadoPantalla
+  useEffect(() => publicarEstado(estadoRef.current), [JSON.stringify(estadoPantalla)]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const id = setInterval(() => publicarEstado(estadoRef.current), 1000)
+    return () => clearInterval(id)
   }, [])
 
   useEffect(() => {
@@ -219,8 +286,10 @@ export default function App() {
           aguaHechos={Math.min(sorteo.out.length, EVENTO.agua)}
           ganador={sorteo.winner ? nombreDe(sorteo.winner) || null : null}
           calificados={calificados.length}
-          girar={girar}
+          iniciar={iniciar}
+          parar={parar}
           onResultado={onResultado}
+          onEtapa={setEtapa}
         />
       )}
       {pantalla === 'agua' && lista.length > 0 && <AlAgua key={sorteo.out.length} nombre={fuera[fuera.length - 1] ?? ''} fuera={fuera} />}
